@@ -21,6 +21,7 @@ canvas{flex:1;min-height:0;max-width:100%;object-fit:contain}
 header a{color:#a7adba;text-decoration:none;padding:4px 6px}header a:hover{color:#ffc400}:focus-visible{outline:2px solid #ffc400}
 .go{box-shadow:0 2px 12px #ffc40040}aside,section{background:#131316;margin:6px;border:1px solid #2a2a30;border-radius:10px}main{margin:6px 0;border:1px solid #2a2a30;border-radius:10px}button{font-weight:600}.clip{background:#173b63;border:1px solid #3d7fd0}.cap{background:#6b5008;border:1px solid #c99a10}#ta{background:repeating-linear-gradient(90deg,#1f7a5a 0 3px,#134533 3px 6px)}#tm{background:repeating-linear-gradient(90deg,#7a4ab0 0 3px,#3d2460 3px 6px)}
 #msg{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9;background:#ffc400;color:#111;padding:8px 16px;border-radius:8px;margin:0;font-weight:600;max-width:80vw}#msg:empty{display:none}
+#busy{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;padding-bottom:30px;background:#0003}#busy[hidden]{display:none}#busy div{background:#17171b;border:2px solid #ffc400;border-radius:10px;padding:14px 24px;text-align:center}
 </style>
 </head>
 <body>
@@ -39,9 +40,14 @@ header a{color:#a7adba;text-decoration:none;padding:4px 6px}header a:hover{color
 <div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option></select></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Custom brand colour<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Custom font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Add intro</button><button id="outro">Add outro</button></div>
 </aside>
 <main><canvas id="cv" width="1920" height="1080"></canvas><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position"><div class="row"><button id="play">Play</button><button id="stop">Stop</button></div></main>
-<section><div class="row"><button class="on" data-tab="list">Scene</button><button data-tab="c1">Captions</button></div><div class="pane" id="list"></div>
-<div class="pane" id="c1" hidden><label>Style<select id="cstyle"><option value="box">Highlight box</option><option value="outline">Outline</option><option value="one">One word</option><option value="off">Off</option></select></label><label>Size<input type="range" id="csize" min="30" max="100" value="52"></label><label>Vertical position<input type="range" id="cpos" min="0.1" max="0.93" step="0.01" value="0.85"></label><label>Highlight colour<input type="color" id="ccol" value="#f2b731"></label></div></section>
-<p id="msg" role="status"></p><div id="tl"><div id="ruler"></div><div class="tr"><span>Video</span><div id="tv"></div></div><div class="tr"><span>Text</span><div id="tc"></div></div><div class="tr"><span>Voice</span><div id="ta"></div></div><div class="tr"><span>Music</span><div id="tm"></div></div><div id="head"></div></div>
+<section><div class="row"><button class="on" data-tab="list">Scene</button><button data-tab="c1">Text &amp; look</button></div><div class="pane" id="list"></div>
+<div class="pane" id="c1" hidden><label>Stock video brightness<input type="range" id="bright" min="0.2" max="1" step="0.05" value="0.7"></label>
+<label>Top headline<select id="hshow"><option value="on">Show</option><option value="off">Hide</option></select></label>
+<label>Headline size<input type="range" id="hsize" min="40" max="160" value="100"></label>
+<label>Headline up / down<input type="range" id="hpos" min="-0.35" max="0.35" step="0.01" value="0"></label>
+<label>Custom headline colour<input type="checkbox" id="husec"><input type="color" id="hcol" value="#ffffff"></label>
+<label>Bottom caption style<select id="cstyle"><option value="box">Highlight box</option><option value="outline">Outline</option><option value="one">One word</option><option value="off">Off</option></select></label><label>Size<input type="range" id="csize" min="30" max="100" value="52"></label><label>Vertical position<input type="range" id="cpos" min="0.1" max="0.93" step="0.01" value="0.85"></label><label>Highlight colour<input type="color" id="ccol" value="#f2b731"></label></div></section>
+<div id="busy" hidden><div><b id="pct">Exporting 0%</b><button id="cancel">Cancel export</button></div></div><p id="msg" role="status"></p><div id="tl"><div id="ruler"></div><div class="tr"><span>Video</span><div id="tv"></div></div><div class="tr"><span>Text</span><div id="tc"></div></div><div class="tr"><span>Voice</span><div id="ta"></div></div><div class="tr"><span>Music</span><div id="tm"></div></div><div id="head"></div></div>
 <input type="range" id="zoom" min="20" max="160" value="70" aria-label="Timeline zoom" style="position:fixed;right:12px;bottom:6px;width:140px;z-index:3">
 <script>
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
@@ -92,7 +98,7 @@ function list(){
   track();
   const box=$('list'),s=scenes[sel];if(!s){box.innerHTML='';return}
   box.innerHTML=`<b>Scene ${sel+1}</b>
-<label>Layout<select data-k="layout">${opts([['title','Title'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)']])}</select></label>
+<label>Layout<select data-k="layout">${opts([['title','Title'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)'],['points','Explainer points']])}</select></label>
 <label>Screen text<input data-k="head"></label>
 <label>Icon, number or list points (;)<input data-k="extra"></label>
 <label>Caption<textarea data-k="say" rows="3"></textarea></label>
@@ -156,7 +162,7 @@ function backdrop(s,t,T,W,H,bg,card,acc){
     if(job){if(v.paused){v.currentTime=(t*(+s.spd||1))%v.duration;v.play()}}else{v.pause();const at=(t*(+s.spd||1))%v.duration;if(Math.abs(v.currentTime-at)>.05&&!v.seeking)v.currentTime=at}
     const f=Math.max(W/v.videoWidth,H/v.videoHeight)*(1.02+t*.008)*(+s.zoom||1),w=v.videoWidth*f,h=v.videoHeight*f;
     g.drawImage(v,(W-w)/2*(1+(+s.px||0)),(H-h)/2,w,h);
-    g.globalAlpha=.68;g.fillStyle=bg;g.fillRect(0,0,W,H);g.globalAlpha=1;return;
+    g.globalAlpha=1-$('bright').value;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;return;
   }
   if($('mode').value==='3d')return scene3d(T,W,H,bg,card,acc);
   const gr=g.createLinearGradient(0,0,W*(.6+.4*Math.sin(T*.3)),H);gr.addColorStop(0,bg);gr.addColorStop(1,card);
@@ -172,7 +178,10 @@ function backdrop(s,t,T,W,H,bg,card,acc){
 }
 let age=9;
 const ease=x=>{x=Math.min(1,Math.max(0,x));return 1-(1-x)**3};
+const sentences=t=>(t.match(/[^.?!۔؟]+[.?!۔؟]*/g)||[]).map(x=>x.trim()).filter(Boolean);
+let HEAD=null;
 function text(str,x,y,size,maxW,color,weight=800){
+  if(HEAD&&str===HEAD){if($('hshow').value==='off')return;size*=$('hsize').value/100;y+=$('hpos').value*cv.height;if($('husec').checked)color=$('hcol').value}
   g.font=`${weight} ${size}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
   const lines=[''];
   for(const w of str.split(/\s+/)){const t=(lines.at(-1)+' '+w).trim();if(g.measureText(t).width>maxW&&lines.at(-1))lines.push(w);else lines[lines.length-1]=t}
@@ -188,7 +197,7 @@ function draw(T){
   if(!scenes.length)return;
   let i=0,start=0;while(i<scenes.length-1&&T>=start+scenes[i].dur)start+=scenes[i++].dur;
   const s=scenes[i],t=T-start,k=ease(t/.45),tall=H>W,cx=W/2,u=Math.min(W,H)/1080;
-  age=t;
+  age=t;HEAD=s.head;
   scenes.forEach(o=>{if(o!==s&&o.vid&&o.vid!==s.vid)o.vid.pause()});
   backdrop(s,t,T,W,H,bg,card,acc);
   g.globalAlpha=k;g.save();
@@ -198,7 +207,17 @@ function draw(T){
   else if(s.tr==='slide')g.translate((1-k)*W*.5,0);else g.translate(0,(1-k)*H*.25);
   g.translate(cx,H*.45);const z=1+Math.min(t,8)*.006;g.scale(z,z);g.translate(-cx,-H*.45);
   const top=H*.2,mid=H*.49,wide=W*.86;
-  if(s.layout==='thumb'){
+  if(s.layout==='points'){
+    text(s.head,cx,H*.15,78*u,wide,ink);
+    const pts=sentences(s.say),words=pts.map(p=>p.split(/\s+/).length),sum=words.reduce((a,b)=>a+b,0)||1;
+    let done=0;const w=Math.min(wide,1400*u),h=Math.min((tall?230:150)*u,H*.52/(pts.length||1));
+    pts.forEach((p,n)=>{const at=done/sum*s.dur;done+=words[n];const a=ease((t-at)/.4);if(!a)return;
+      const live=t>=at&&t<done/sum*s.dur,y=H*.25+n*(h+22*u),x=cx-w/2-(1-a)*140;
+      g.globalAlpha=a*(live?1:.6);box(x,y,w,h,card);box(x,y,14*u,h,acc);
+      g.fillStyle=live?acc:ink;g.beginPath();g.arc(x+90*u,y+h/2,44*u,0,7);g.fill();
+      text(String(n+1),x+90*u,y+h/2,48*u,80*u,bg);
+      text(p,x+w/2+70*u,y+h/2,Math.min(h*.28,46*u),w-230*u,ink,700);});
+  }else if(s.layout==='thumb'){
     if(s.img){const h=H*(tall?.5:.95),w=h*s.img.width/s.img.height;g.drawImage(s.img,tall?cx-w/2:W*.02,H-h,w,h)}
     const w=s.head.split(/\s+/),n=Math.ceil(w.length/3),x=tall?cx:W*.68;
     [0,1,2].forEach(j=>{const line=w.slice(j*n,(j+1)*n).join(' ');if(!line)return;const y=H*((tall?.14:.25)+j*(tall?.12:.22)),bw=W*(tall?.86:.55);
@@ -236,7 +255,7 @@ function draw(T){
     text(s.extra,cx,H*.36+Math.sin(T*3)*8,190*u*k,wide,ink);
     text(s.head,cx,H*.63,88*u,wide,ink);
   }
-  g.restore();g.globalAlpha=1;
+  g.restore();g.globalAlpha=1;HEAD=null;
   const style=$('cstyle').value,words=s.say.split(/\s+/),now=Math.max(0,Math.min(words.length-1,Math.floor(t/s.dur*words.length)));
   if(style!=='off'&&s.say){
     const size=+$('csize').value*u,from=now-now%4,chunk=style==='one'?[words[now]]:words.slice(from,from+4);
@@ -260,6 +279,8 @@ async function load(file){ac??=new AudioContext();return ac.decodeAudioData(awai
 function source(buf,vol,outs,when,off=0){const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf;v.gain.value=vol;s.connect(v);outs.forEach(o=>v.connect(o));s.start(when,off);return s}
 function pop(at,outs){const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(700,at);o.frequency.exponentialRampToValueAtTime(180,at+.12);v.gain.setValueAtTime(.12,at);v.gain.exponentialRampToValueAtTime(.001,at+.15);o.connect(v);outs.forEach(x=>v.connect(x));o.start(at);o.stop(at+.16);return o}
 
+let forceWebm=false;
+function retry(){if(job){job.halt();job=null}if(forceWebm)return say('Export failed. Try 720p in the latest Chrome.');forceWebm=true;say('MP4 failed, exporting as WebM instead...');setTimeout(()=>play(true),300)}
 async function play(record,from=0,tapping=false){
   stop();if(tapping)taps={i:0,last:0};if(!scenes.length)return say('Create scenes first.');
   ac??=new AudioContext();await ac.resume();
@@ -269,14 +290,14 @@ async function play(record,from=0,tapping=false){
   if(!taps){let at=0;scenes.slice(0,-1).forEach(s=>{at+=s.dur;if(at>from)src.push(pop(t0+at-from,outs))})}
   let rec,keep=true;
   if(record){
-    const type=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x)),parts=[];
+    const type=(forceWebm?['video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1.640033,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm']).find(x=>MediaRecorder.isTypeSupported(x)),parts=[];
     draw(0);
     rec=new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(),...out.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:$('quality').value>1080?35e6:1e7});
     rec.ondataavailable=e=>parts.push(e.data);
-    rec.onstop=()=>{if(!keep)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='jasim.'+(type.includes('mp4')?'mp4':'webm');a.click();say('Video downloaded.')};
-    rec.start();say('Exporting. Keep this tab in front.');
+    rec.onstop=()=>{if(!keep)return;if(!parts.some(p=>p.size))return retry();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='jasim.'+(type.includes('mp4')?'mp4':'webm');a.click();say('Video downloaded.')};
+    rec.onerror=()=>retry();rec.start(1000);say('Exporting. Keep this tab in front.');
   }
-  job={t0,from,halt(done){keep=!!done;cancelAnimationFrame(this.raf);src.forEach(s=>{try{s.stop()}catch{}});scenes.forEach(s=>s.vid&&s.vid.pause());if(rec&&rec.state!=='inactive')rec.stop()}};
+  job={record,t0,from,halt(done){keep=!!done;cancelAnimationFrame(this.raf);src.forEach(s=>{try{s.stop()}catch{}});scenes.forEach(s=>s.vid&&s.vid.pause());if(rec&&rec.state!=='inactive')rec.stop()}};
   const frame=()=>{
     const T=from+Math.max(0,ac.currentTime-t0);
     if(!taps&&T>=end){job.halt(true);job=null;return}
@@ -324,7 +345,7 @@ $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObje
 $('open').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());push();scenes=d.map(s=>({...s,img:null,vid:null}));pick(0);say('Project opened. Add the clips again.')}catch{say('This project file could not be opened.')}};
 
 /* autosave: text aur settings; media dobara lagana hota hai */
-const FIELDS=['script','brand','theme','cstyle','csize','cpos','ccol','ratio'];
+const FIELDS=['bright','hshow','hsize','hpos','hcol','script','brand','theme','cstyle','csize','cpos','ccol','ratio'];
 try{
   const d=JSON.parse(localStorage.manzar||'null');
   if(d){FIELDS.forEach(k=>{if(d.f[k]!=null)$(k).value=d.f[k]});size();
@@ -387,13 +408,20 @@ $('gen').onclick=async()=>{
   if(mode==='stock'&&!$('key').value.trim())return say('Stock video needs a Pixabay API key.');
   $('gen').disabled=true;
   try{
-    stop();push();const speed=direction();makeScenes();scenes.forEach(x=>x.dur/=speed);size();
+    stop();push();const speed=direction();makeScenes();
+    if(mode==='explainer'&&scenes.length>2){const [first,...rest]=scenes;scenes=[first];
+      for(let i=0;i<rest.length;i+=3){const part=rest.slice(i,i+3);
+        scenes.push({...part[0],layout:'points',head:'Key points '+(i/3+1),say:part.map(x=>x.say).join(' '),dur:part.reduce((n,x)=>n+x.dur,0),tr:'fade'})}}scenes.forEach(x=>x.dur/=speed);size();
     if($('aiv').value){voice=null;try{await aiVoice($('aiv').value,speed)}catch(e){console.error(e);say('AI voice failed to load. The video was made without it.');await new Promise(o=>setTimeout(o,2500))}}
     if(mode==='stock')await allClips();
     pick(0);if(mode!=='stock')say('Your video is ready on the timeline. Press Play.');
   }finally{$('gen').disabled=false}
 };
 $('mode').onchange=()=>show(sel);
+
+setInterval(()=>{const on=!!(job&&job.record);$('busy').hidden=!on;if(on)$('pct').textContent=`Exporting ${Math.round($('seek').value*100)}% (keep this tab open)`},200);
+$('cancel').onclick=()=>{stop();say('Export cancelled.')};
+for(const id of ['bright','hshow','hsize','hpos','hcol','husec'])$(id).oninput=()=>{if(id==='hcol')$('husec').checked=true;draw(+$('seek').value*total())};
 </script>
 </body>
 </html>
