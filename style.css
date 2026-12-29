@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{margin:0;background:#101216;color:#eceef2;font:17px/1.65 system-ui,sans-serif}
+nav,main,footer{max-width:960px;margin:auto;padding:18px 22px}
+nav{display:flex;gap:18px;align-items:center}nav b{font-size:21px;margin-right:auto}a{color:#eceef2}a:hover{color:#ff6b4a}
+h1{font-size:clamp(34px,6vw,62px);line-height:1.08;letter-spacing:-.02em;margin:40px 0 14px;max-width:15ch}h2{margin-top:44px}
+p,li{max-width:65ch;color:#b9bfcc}
+.btn{display:inline-block;background:#ff6b4a;color:#14100f;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:6px}.btn:hover{color:#000;background:#ff8266}
+.tl{margin:48px 0 8px;position:relative;overflow:hidden;border-block:1px solid #2b2f38;padding:8px 0}
+.tl div{display:flex;gap:3px;margin:6px 0}.tl span{height:38px;border-radius:5px;background:#2f4a6b;padding:6px 10px;font-size:13px;white-space:nowrap;overflow:hidden}
+.tl div+div span{background:#5a4520}
+.tl i{position:absolute;top:0;bottom:0;left:0;width:2px;background:#ff6b4a;animation:p 9s linear infinite}@keyframes p{to{left:100%}}
+@media(prefers-reduced-motion:reduce){.tl i{animation:none;left:35%}}
+footer{color:#7d8494;font-size:14px;border-top:1px solid #2b2f38;margin-top:50px}
