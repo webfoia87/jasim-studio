@@ -20,23 +20,28 @@ canvas{flex:1;min-height:0;max-width:100%;object-fit:contain}
 #ta{background:#1f5a4c;border-radius:5px}#tm{background:#46306a;border-radius:5px}#head{position:absolute;top:0;bottom:0;width:2px;background:#ffc400;pointer-events:none;z-index:1}
 header a{color:#a7adba;text-decoration:none;padding:4px 6px}header a:hover{color:#ffc400}:focus-visible{outline:2px solid #ffc400}
 .go{box-shadow:0 2px 12px #ffc40040}aside,section{background:#131316;margin:6px;border:1px solid #2a2a30;border-radius:10px}main{margin:6px 0;border:1px solid #2a2a30;border-radius:10px}button{font-weight:600}.clip{background:#173b63;border:1px solid #3d7fd0}.cap{background:#6b5008;border:1px solid #c99a10}#ta{background:repeating-linear-gradient(90deg,#1f7a5a 0 3px,#134533 3px 6px)}#tm{background:repeating-linear-gradient(90deg,#7a4ab0 0 3px,#3d2460 3px 6px)}
+#msg{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9;background:#ffc400;color:#111;padding:8px 16px;border-radius:8px;margin:0;font-weight:600;max-width:80vw}#msg:empty{display:none}
 </style>
 </head>
 <body>
 <header><b><span style="color:#ffc400">▶</span> Jasim <span style="color:#ffc400">Studio</span></b><a href="index.html">Home</a><a href="guide.html">Guide</a><button id="undo">Undo</button><button id="redo">Redo</button>
 <select id="quality" aria-label="Quality"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K</option></select>
 <select id="ratio" aria-label="Size"><option value="h">16:9</option><option value="v">9:16</option><option value="s">1:1</option></select>
-<button id="save">Save project</button><label>Open<input type="file" id="open" accept=".json"></label><button class="go" id="export">Export</button></header>
+<button id="save">Save project</button><button onclick="document.getElementById('open').click()">Open</button><input type="file" id="open" accept=".json" hidden><button class="go" id="export">Export</button></header>
 <aside><div class="row"><button class="on" data-tab="p1">Script</button><button data-tab="p2">Audio</button><button data-tab="p3">Brand</button></div>
-<div class="pane" id="p1"><textarea id="script" rows="9" aria-label="Script">Ruk jayein, pehle ye dekhein. Saat sawal website banwane se pehle. Domain kis ke naam par hoga? Comment mein apne business ka naam likhein.</textarea><button class="go" id="make">Scenes banayein</button>
-<label>Pixabay API key<input type="password" id="key"></label><label>Stock clips<select id="every"><option value="2">Har doosre scene par</option><option value="1">Har scene par</option></select></label><button id="clips">Stock clips lagayein</button></div>
-<div class="pane" id="p2" hidden><label>Voiceover<input type="file" id="voice" accept="audio/*"></label><button id="mic">🎙 Voice record karein</button><label>Voice volume<input type="range" id="vvol" min="0" max="1.5" step="0.05" value="1"></label><button id="tap">Awaaz se timing set karein</button><label>Music<input type="file" id="music" accept="audio/*"></label><label>Music volume<input type="range" id="vol" min="0" max="0.5" step="0.01" value="0.1"></label></div>
-<div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option></select></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Apna brand rang<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Apna font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Intro lagayein</button><button id="outro">Outro lagayein</button></div>
-<p id="msg"></p></aside>
-<main><canvas id="cv" width="1920" height="1080"></canvas><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position"><div class="row"><button id="play">Play</button><button id="stop">Rokein</button></div></main>
+<div class="pane" id="p1"><label>1. Video type<select id="mode"><option value="explainer">Explainer video</option><option value="stock">Stock video</option><option value="3d">3D motion animation</option></select></label>
+<label>2. Video direction<textarea id="dir" rows="3" placeholder="e.g. vertical reel, blue theme, fast pace"></textarea></label>
+<label>3. Script<textarea id="script" rows="7">Stop and watch this first. Seven questions to ask before building a website. Who will own your domain? Comment your business name below.</textarea></label>
+<label>4. Voice<select id="aiv"><option value="">My own / no voice</option><option value="af_heart">AI female (English)</option><option value="am_michael">AI male (English)</option></select></label>
+<button class="go" id="gen">Generate video</button>
+<label>Pixabay API key (stock video)<input type="password" id="key"></label></div>
+<div class="pane" id="p2" hidden><label>Voiceover<input type="file" id="voice" accept="audio/*"></label><button id="mic">🎙 Record voice</button><label>Voice volume<input type="range" id="vvol" min="0" max="1.5" step="0.05" value="1"></label><button id="tap">Set timing by ear</button><label>Music<input type="file" id="music" accept="audio/*"></label><label>Music volume<input type="range" id="vol" min="0" max="0.5" step="0.01" value="0.1"></label></div>
+<div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option></select></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Custom brand colour<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Custom font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Add intro</button><button id="outro">Add outro</button></div>
+</aside>
+<main><canvas id="cv" width="1920" height="1080"></canvas><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position"><div class="row"><button id="play">Play</button><button id="stop">Stop</button></div></main>
 <section><div class="row"><button class="on" data-tab="list">Scene</button><button data-tab="c1">Captions</button></div><div class="pane" id="list"></div>
-<div class="pane" id="c1" hidden><label>Style<select id="cstyle"><option value="box">Highlight box</option><option value="outline">Outline</option><option value="one">Ek lafz</option><option value="off">Band</option></select></label><label>Size<input type="range" id="csize" min="30" max="100" value="52"></label><label>Jagah (upar se neeche)<input type="range" id="cpos" min="0.1" max="0.93" step="0.01" value="0.85"></label><label>Highlight rang<input type="color" id="ccol" value="#f2b731"></label></div></section>
-<div id="tl"><div id="ruler"></div><div class="tr"><span>Video</span><div id="tv"></div></div><div class="tr"><span>Text</span><div id="tc"></div></div><div class="tr"><span>Voice</span><div id="ta"></div></div><div class="tr"><span>Music</span><div id="tm"></div></div><div id="head"></div></div>
+<div class="pane" id="c1" hidden><label>Style<select id="cstyle"><option value="box">Highlight box</option><option value="outline">Outline</option><option value="one">One word</option><option value="off">Off</option></select></label><label>Size<input type="range" id="csize" min="30" max="100" value="52"></label><label>Vertical position<input type="range" id="cpos" min="0.1" max="0.93" step="0.01" value="0.85"></label><label>Highlight colour<input type="color" id="ccol" value="#f2b731"></label></div></section>
+<p id="msg" role="status"></p><div id="tl"><div id="ruler"></div><div class="tr"><span>Video</span><div id="tv"></div></div><div class="tr"><span>Text</span><div id="tc"></div></div><div class="tr"><span>Voice</span><div id="ta"></div></div><div class="tr"><span>Music</span><div id="tm"></div></div><div id="head"></div></div>
 <input type="range" id="zoom" min="20" max="160" value="70" aria-label="Timeline zoom" style="position:fixed;right:12px;bottom:6px;width:140px;z-index:3">
 <script>
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
@@ -44,19 +49,19 @@ let FONT='system-ui';
 const THEMES=[['#0a0a0c','#1d1d22','#ffc400','#ffffff'],['#08090a','#1a1f16','#b6ff3b','#ffffff'],['#f5f8ff','#dbe6ff','#2457e6','#0c1a36']];
 let scenes=[],logo,voice,music,ac,job,taps=null;
 const total=()=>scenes.reduce((n,s)=>n+s.dur,0)||1;
-const say=t=>$('msg').textContent=t;
+let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',7000)};
 
-const KEYS=[['domain|website|site','web design laptop'],['mobile|phone','using smartphone'],['kharch|paise|price|qeemat','money calculator'],['login|password|logins','password security'],['comment|social','social media phone'],['order|restaurant|khana','restaurant food'],['store|dukaan|shop','online shopping'],['customer','customer meeting'],['time|waqt|kab|din','clock calendar'],['ghalat|mushkil|masla|ruk','stressed office worker'],['support|theek','customer support headset'],['business','small business owner']];
+const KEYS=[['domain|website','web design laptop'],['mobile|phone','using smartphone'],['cost|money|price|pay','money calculator'],['login|password|logins','password security'],['comment|social','social media phone'],['order|restaurant|khana','restaurant food'],['store|dukaan|shop','online shopping'],['customer','customer meeting'],['time|day|when','clock calendar'],['stop|wrong|problem|mistake','stressed office worker'],['support|fix|help','customer support headset'],['business','small business owner']];
 const query=t=>(KEYS.find(([k])=>RegExp(k,'i').test(t))||[0,'developer working laptop'])[1];
-const ICON=[['domain|website','🌐'],['mobile|phone','📱'],['kharch|paise|price','💰'],['login|password','🔑'],['comment','💬'],['order|restaurant','🍔'],['store|dukaan','🛒'],['customer','👥'],['time|waqt|kab','⏱️'],['ruk|ghalat|mushkil','⚠️'],['support','🛠️'],['video|dekh','🎬']];
+const ICON=[['domain|website','🌐'],['mobile|phone','📱'],['kharch|paise|price','💰'],['login|password','🔑'],['comment','💬'],['order|restaurant','🍔'],['store|dukaan','🛒'],['customer','👥'],['time|when','⏱️'],['stop|wrong|mistake','⚠️'],['support','🛠️'],['video|dekh','🎬']];
 function makeScenes(){
   const lines=($('script').value.match(/[^.?!۔؟]+[.?!۔؟]*/g)||[]).map(s=>s.trim()).filter(Boolean);
   scenes=lines.map((t,i)=>{
-    const num=/saat|7/i.test(t);
+    const num=/seven|\b7\b/i.test(t);
     return{say:t,head:t.split(/\s+/).slice(0,5).join(' '),layout:i===0?'title':num?'number':'icon',
       extra:num?'7':(ICON.find(([k])=>RegExp(k,'i').test(t))||[0,'✨'])[1],dur:Math.max(1.5,t.split(/\s+/).length/2.3),img:null,vid:null,q:query(t),tr:['zoom','slide','up'][i%3]};
   });
-  sel=0;list();show(0);say('Ab har scene ka layout aur text edit karein.');
+  sel=0;list();show(0);say('Scenes are ready.');
 }
 
 let sel=0,hist=[],redo=[];
@@ -81,68 +86,68 @@ function track(){
     v.append(b);
     const t=document.createElement('div');t.className='cap';t.style.width=s.dur*z+'px';t.textContent=s.say;t.onclick=()=>pick(i);c.append(t);
   });
-  $('ta').style.width=$('tm').style.width=total()*z+'px';
+  $('ta').style.width=$('tm').style.width=total()*z+'px';$('ta').style.opacity=voice?1:.15;$('tm').style.opacity=music?1:.15;
 }
 function list(){
   track();
   const box=$('list'),s=scenes[sel];if(!s){box.innerHTML='';return}
   box.innerHTML=`<b>Scene ${sel+1}</b>
-<label>Layout<select data-k="layout">${opts([['title','Title'],['icon','Icon'],['number','Bara number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)']])}</select></label>
+<label>Layout<select data-k="layout">${opts([['title','Title'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)']])}</select></label>
 <label>Screen text<input data-k="head"></label>
-<label>Icon, number ya points (;)<input data-k="extra"></label>
+<label>Icon, number or list points (;)<input data-k="extra"></label>
 <label>Caption<textarea data-k="say" rows="3"></textarea></label>
-<label>Seconds<input data-k="dur" type="number" min="0.5" step="0.1"></label>
-<label>Transition (is scene par)<select data-k="tr">${opts([['zoom','Zoom'],['slide','Slide'],['up','Neeche se'],['wipe','Wipe'],['fade','Fade'],['none','Koi nahi']])}</select></label>
+<label>Duration (seconds)<input data-k="dur" type="number" min="0.5" step="0.1"></label>
+<label>Transition<select data-k="tr">${opts([['zoom','Zoom'],['slide','Slide'],['up','From bottom'],['wipe','Wipe'],['fade','Fade'],['none','None']])}</select></label>
 <label>Clip speed<input data-k="spd" type="range" min="0.25" max="2" step="0.25"></label>
 <label>Zoom / crop<input data-k="zoom" type="range" min="1" max="2.5" step="0.05"></label>
-<label>Crop: bayein / dayein<input data-k="px" type="range" min="-1" max="1" step="0.05"></label>
-<label>Clip search (English)<input data-k="q"></label>
-<button id="rep">Stock clip badlein</button>
-<label>Apni video ya screenshot<input type="file" id="own" accept="image/*,video/*"></label>
-<button id="noclip">Clip hatayein</button>
+<label>Crop left / right<input data-k="px" type="range" min="-1" max="1" step="0.05"></label>
+<label>Clip search<input data-k="q"></label>
+<button id="rep">Replace stock clip</button>
+<label>Your own video or image<input type="file" id="own" accept="image/*,video/*"></label>
+<button id="noclip">Remove clip</button>
 <div class="row"><button id="split">Split</button><button id="merge">Merge</button></div>
-<div class="row"><button id="dup">Copy</button><button id="add">Naya</button><button id="del">Delete</button></div>`;
+<div class="row"><button id="dup">Copy</button><button id="add">New</button><button id="del">Delete</button></div>`;
   box.querySelectorAll('[data-k]').forEach(el=>{
     const k=el.dataset.k;el.value=k==='dur'?s.dur.toFixed(1):s[k]??(k==='px'?0:1);
     el.onfocus=push;
     el.oninput=()=>{s[k]=k==='dur'?Math.max(.5,+el.value||.5):el.value;track();show(sel)};
   });
-  $('rep').onclick=()=>{push();fetchClip(s,true).then(()=>{pick(sel);say('Clip lag gayi (Pixabay).')}).catch(e=>say(e.message))};
+  $('rep').onclick=()=>{push();fetchClip(s,true).then(()=>{pick(sel);say('Clip added (Pixabay).')}).catch(e=>say(e.message))};
   $('own').onchange=async e=>{const f=e.target.files[0];if(!f)return;push();if(f.type.startsWith('video'))s.vid=await video(f);else{s.img=await createImageBitmap(f);if(s.layout!=='thumb')s.layout='image'}pick(sel)};
   $('noclip').onclick=()=>{push();s.vid=null;pick(sel)};
-  $('split').onclick=()=>{if(s.dur<1)return say('Scene bohat chhota hai.');push();const w=s.say.split(/\s+/),m=Math.ceil(w.length/2);scenes.splice(sel,1,{...s,dur:s.dur/2,say:w.slice(0,m).join(' ')},{...s,dur:s.dur/2,say:w.slice(m).join(' ')});pick(sel)};
-  $('merge').onclick=()=>{const n=scenes[sel+1];if(!n)return say('Aage koi scene nahi.');push();scenes.splice(sel,2,{...s,dur:s.dur+n.dur,say:s.say+' '+n.say});pick(sel)};
+  $('split').onclick=()=>{if(s.dur<1)return say('This scene is too short to split.');push();const w=s.say.split(/\s+/),m=Math.ceil(w.length/2);scenes.splice(sel,1,{...s,dur:s.dur/2,say:w.slice(0,m).join(' ')},{...s,dur:s.dur/2,say:w.slice(m).join(' ')});pick(sel)};
+  $('merge').onclick=()=>{const n=scenes[sel+1];if(!n)return say('There is no next scene to merge.');push();scenes.splice(sel,2,{...s,dur:s.dur+n.dur,say:s.say+' '+n.say});pick(sel)};
   $('dup').onclick=()=>{push();scenes.splice(sel+1,0,{...s});pick(sel+1)};
-  $('add').onclick=()=>{push();scenes.splice(sel+1,0,{say:'',head:'Naya scene',layout:'title',extra:'✨',dur:2,img:null,vid:null,q:'technology',tr:'fade'});pick(sel+1)};
-  $('del').onclick=()=>{if(scenes.length<2)return say('Aakhri scene delete nahi hota.');push();scenes.splice(sel,1);pick(sel)};
+  $('add').onclick=()=>{push();scenes.splice(sel+1,0,{say:'',head:'New scene',layout:'title',extra:'✨',dur:2,img:null,vid:null,q:'technology',tr:'fade'});pick(sel+1)};
+  $('del').onclick=()=>{if(scenes.length<2)return say('The last scene cannot be deleted.');push();scenes.splice(sel,1);pick(sel)};
 }
 async function video(blob){
   const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.src=URL.createObjectURL(blob);
-  await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(Error('Ye clip nahi khuli.'))});
+  await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(Error('This clip could not be opened.'))});
   v.onseeked=()=>{if(!job)draw(+$('seek').value*total())};return v;
 }
 const used=new Set();
 async function fetchClip(s,another){
-  const key=$('key').value.trim();if(!key)throw Error('Pehle Pixabay API key dalein.');
+  const key=$('key').value.trim();if(!key)throw Error('Enter your Pixabay API key first.');
   localStorage.pxkey=key;
   const ck='px:'+s.q;let c;try{c=JSON.parse(localStorage[ck])}catch{}
   if(!c||Date.now()-c.at>864e5){
     const res=await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(s.q)}&per_page=12&safesearch=true`);
-    if(!res.ok)throw Error('Pixabay ne mana kiya ('+res.status+'). Key check karein.');
+    if(!res.ok)throw Error('Pixabay refused the request ('+res.status+'). Check your key.');
     c={at:Date.now(),hits:(await res.json()).hits.map(h=>({id:h.id,url:(h.videos.medium.url||h.videos.small.url)}))};
     try{localStorage[ck]=JSON.stringify(c)}catch{}
   }
-  if(!c.hits.length)throw Error('Koi clip nahi mili: '+s.q);
+  if(!c.hits.length)throw Error('No clip found for: '+s.q);
   let h=c.hits.find(x=>!used.has(x.id));
   if(!h){c.hits.forEach(x=>used.delete(x.id));h=c.hits[another?Math.floor(Math.random()*c.hits.length):0]}
   used.add(h.id);
-  const file=await fetch(h.url);if(!file.ok)throw Error('Clip download nahi hui.');
+  const file=await fetch(h.url);if(!file.ok)throw Error('The clip could not be downloaded.');
   s.vid=await video(await file.blob());
 }
 async function allClips(){
-  stop();let done=0,err='';const n=+$('every').value;
-  for(let i=0;i<scenes.length;i+=n){say(`Clip ${i+1}/${scenes.length} aa rahi hai...`);try{await fetchClip(scenes[i]);done++}catch(e){err=e.message}}
-  list();show(0);say(`${done} clips lag gayin (Pixabay). ${err}`);
+  stop();let done=0,err='';const n=1;
+  for(let i=0;i<scenes.length;i+=n){say(`Clip ${i+1}/${scenes.length} is loading...`);try{await fetchClip(scenes[i]);done++}catch(e){err=e.message}}
+  list();show(0);say(`${done} clips added (Pixabay). ${err}`);
 }
 function backdrop(s,t,T,W,H,bg,card,acc){
   const v=s.vid;
@@ -153,6 +158,7 @@ function backdrop(s,t,T,W,H,bg,card,acc){
     g.drawImage(v,(W-w)/2*(1+(+s.px||0)),(H-h)/2,w,h);
     g.globalAlpha=.68;g.fillStyle=bg;g.fillRect(0,0,W,H);g.globalAlpha=1;return;
   }
+  if($('mode').value==='3d')return scene3d(T,W,H,bg,card,acc);
   const gr=g.createLinearGradient(0,0,W*(.6+.4*Math.sin(T*.3)),H);gr.addColorStop(0,bg);gr.addColorStop(1,card);
   g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.strokeStyle=acc;g.lineWidth=2;g.globalAlpha=.09;
@@ -255,7 +261,7 @@ function source(buf,vol,outs,when,off=0){const s=ac.createBufferSource(),v=ac.cr
 function pop(at,outs){const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(700,at);o.frequency.exponentialRampToValueAtTime(180,at+.12);v.gain.setValueAtTime(.12,at);v.gain.exponentialRampToValueAtTime(.001,at+.15);o.connect(v);outs.forEach(x=>v.connect(x));o.start(at);o.stop(at+.16);return o}
 
 async function play(record,from=0,tapping=false){
-  stop();if(tapping)taps={i:0,last:0};if(!scenes.length)return say('Pehle scenes banayein.');
+  stop();if(tapping)taps={i:0,last:0};if(!scenes.length)return say('Create scenes first.');
   ac??=new AudioContext();await ac.resume();
   const out=ac.createMediaStreamDestination(),outs=[out,ac.destination],t0=ac.currentTime+.15,end=total(),src=[];
   if(voice&&from<voice.duration)src.push(source(voice,+$('vvol').value,outs,t0,from));
@@ -267,8 +273,8 @@ async function play(record,from=0,tapping=false){
     draw(0);
     rec=new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(),...out.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:$('quality').value>1080?35e6:1e7});
     rec.ondataavailable=e=>parts.push(e.data);
-    rec.onstop=()=>{if(!keep)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='jasim.'+(type.includes('mp4')?'mp4':'webm');a.click();say('Video download ho gayi.')};
-    rec.start();say('Export ho raha hai, tab samne rakhein.');
+    rec.onstop=()=>{if(!keep)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='jasim.'+(type.includes('mp4')?'mp4':'webm');a.click();say('Video downloaded.')};
+    rec.start();say('Exporting. Keep this tab in front.');
   }
   job={t0,from,halt(done){keep=!!done;cancelAnimationFrame(this.raf);src.forEach(s=>{try{s.stop()}catch{}});scenes.forEach(s=>s.vid&&s.vid.pause());if(rec&&rec.state!=='inactive')rec.stop()}};
   const frame=()=>{
@@ -285,16 +291,16 @@ addEventListener('keydown',e=>{
   const now=ac.currentTime-job.t0,i=taps.i;
   scenes[i].dur=Math.max(.5,now-taps.last);taps.last=now;taps.i++;
   if(taps.i>=scenes.length-1){
-    scenes.at(-1).dur=Math.max(1,voice.duration-now);stop();list();say('Timing set ho gayi. Play karke check karein.');
-  }else say(`Scene ${taps.i+1} khatam hone par Space dabayein.`);
+    scenes.at(-1).dur=Math.max(1,voice.duration-now);stop();list();say('Timing saved. Press Play to check.');
+  }else say(`Scene ${taps.i+1} : press Space when it ends.`);
 });
 $('tap').onclick=async()=>{
-  if(!voice||scenes.length<2)return say('Pehle scenes banayein aur voiceover chunein.');
+  if(!voice||scenes.length<2)return say('Create scenes and add a voiceover first.');
   stop();document.activeElement.blur();
   await play(false,0,true);
-  say('Awaaz sunein. Har jumla khatam hone par Space dabayein.');
+  say('Listen, and press Space when each sentence ends.');
 };
-$('make').onclick=makeScenes;$('clips').onclick=allClips;
+
 try{$('key').value=localStorage.pxkey||''}catch{}
 $('play').onclick=()=>{const v=+$('seek').value;play(false,v<.98?v*total():0)};
 $('stop').onclick=stop;
@@ -305,7 +311,7 @@ $('ratio').onchange=$('quality').onchange=()=>{stop();size()};
 $('theme').onchange=$('brand').oninput=()=>draw(+$('seek').value*total());
 $('logo').onchange=async e=>{logo=await createImageBitmap(e.target.files[0]);show(0)};
 for(const id of ['voice','music'])$(id).onchange=async e=>{
-  try{const b=await load(e.target.files[0]);id==='voice'?voice=b:music=b;say('Audio load ho gayi.')}catch{say('Ye audio nahi khuli, MP3 ya WAV try karein.')}
+  try{const b=await load(e.target.files[0]);id==='voice'?voice=b:music=b;say('Audio loaded.')}catch{say('This audio could not be opened. Try MP3 or WAV.')}
 };
 makeScenes();
 
@@ -315,14 +321,14 @@ setInterval(()=>$('head').style.left=58+$('seek').value*total()*$('zoom').value+
 $('tl').onclick=e=>{if(e.target.id!=='ruler')return;stop();const T=Math.max(0,e.offsetX-58)/$('zoom').value;$('seek').value=Math.min(1,T/total());draw(Math.min(T,total()-.01))};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const side=b.closest('aside,section');side.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.tab);side.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b))});
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(scenes.map(({img,vid,...s})=>s))]));a.download='jasim-project.json';a.click()};
-$('open').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());push();scenes=d.map(s=>({...s,img:null,vid:null}));pick(0);say('Project khul gaya. Clips dobara lagayein.')}catch{say('Ye project file nahi khuli.')}};
+$('open').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());push();scenes=d.map(s=>({...s,img:null,vid:null}));pick(0);say('Project opened. Add the clips again.')}catch{say('This project file could not be opened.')}};
 
 /* autosave: text aur settings; media dobara lagana hota hai */
 const FIELDS=['script','brand','theme','cstyle','csize','cpos','ccol','ratio'];
 try{
   const d=JSON.parse(localStorage.manzar||'null');
   if(d){FIELDS.forEach(k=>{if(d.f[k]!=null)$(k).value=d.f[k]});size();
-    if(d.scenes.length){scenes=d.scenes.map(x=>({...x,img:null,vid:null}));pick(0);say('Pichla kaam wapas aa gaya. Audio aur clips dobara lagayein.')}}
+    if(d.scenes.length){scenes=d.scenes.map(x=>({...x,img:null,vid:null}));pick(0);say('Your last work was restored. Add audio and clips again.')}}
 }catch{}
 setInterval(()=>{try{localStorage.manzar=JSON.stringify({f:Object.fromEntries(FIELDS.map(k=>[k,$(k).value])),scenes:scenes.map(({img,vid,...x})=>x)})}catch{}},3000);
 /* Space = play / rokein */
@@ -333,16 +339,61 @@ $('mic').onclick=async()=>{
   if(mic){mic.stop();return}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];mic=new MediaRecorder(st);
     mic.ondataavailable=e=>parts.push(e.data);
-    mic.onstop=async()=>{st.getTracks().forEach(t=>t.stop());mic=null;$('mic').textContent='🎙 Voice record karein';const blob=new Blob(parts);voice=await load(blob);
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voice.webm';a.click();say('Recording lag gayi aur download ho gayi.')};
-    mic.start();$('mic').textContent='⏹ Recording rokein';
-  }catch{say('Mic ki ijazat nahi mili.')}
+    mic.onstop=async()=>{st.getTracks().forEach(t=>t.stop());mic=null;$('mic').textContent='🎙 Record voice';const blob=new Blob(parts);voice=await load(blob);
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voice.webm';a.click();say('Recording added and downloaded.')};
+    mic.start();$('mic').textContent='⏹ Stop recording';
+  }catch{say('Microphone permission was denied.')}
 };
-$('font').onchange=async e=>{try{const f=new FontFace('brandfont',await e.target.files[0].arrayBuffer());await f.load();document.fonts.add(f);FONT='brandfont';show(sel)}catch{say('Ye font nahi khula.')}};
+$('font').onchange=async e=>{try{const f=new FontFace('brandfont',await e.target.files[0].arrayBuffer());await f.load();document.fonts.add(f);FONT='brandfont';show(sel)}catch{say('This font could not be loaded.')}};
 $('bcol').oninput=()=>{$('usec').checked=true;show(sel)};$('usec').onchange=()=>show(sel);
 const card=(head,line)=>({say:line,head,layout:'title',extra:'✨',dur:2.5,img:null,vid:null,q:'abstract background',tr:'zoom'});
 $('intro').onclick=()=>{push();scenes.unshift(card($('brand').value,''));pick(0)};
 $('outro').onclick=()=>{push();scenes.push(card('Follow '+$('brand').value,''));pick(scenes.length-1)};
+
+function scene3d(T,W,H,bg,card,acc){
+  const gr=g.createRadialGradient(W/2,H*.4,0,W/2,H/2,Math.max(W,H)*.75);gr.addColorStop(0,card);gr.addColorStop(1,bg);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const F=Math.min(W,H),P=(x,y,z)=>{const k=2.6/(3.6+z);return[W/2+x*F*k,H*.55+y*F*k]},line=(a,b)=>{g.beginPath();g.moveTo(...P(...a));g.lineTo(...P(...b));g.stroke()};
+  g.strokeStyle=acc;g.lineWidth=F/500;g.globalAlpha=.3;
+  for(let i=-8;i<=8;i++)line([i*.3,.75,-1],[i*.3,.75,5]);
+  for(let j=0;j<14;j++){const z=((j*.45-T*.6)%6+6)%6-1;line([-2.4,.75,z],[2.4,.75,z])}
+  g.globalAlpha=.55;g.lineWidth=F/300;
+  [[-.8,-.5,.3],[.85,-.2,.22],[-.7,.35,.16],[.6,.45,.2],[.2,-.75,.12]].forEach(([cx,cy,sz],n)=>{
+    const a=T*(.5+n*.11)+n,b=T*.35+n*2,pt=i=>{let x=(i&1?1:-1)*sz,y=(i&2?1:-1)*sz,z=(i&4?1:-1)*sz;[x,z]=[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)];[y,z]=[y*Math.cos(b)-z*Math.sin(b),y*Math.sin(b)+z*Math.cos(b)];return[x+cx,y+cy+Math.sin(T+n)*.05,z]};
+    for(let i=0;i<8;i++)for(const d of[1,2,4])if(!(i&d))line(pt(i),pt(i|d));
+  });g.globalAlpha=1;
+}
+function direction(){
+  const d=$('dir').value.toLowerCase(),set=(id,v)=>$(id).value=v;
+  if(/vertical|reel|short|tiktok|9:16/.test(d))set('ratio','v');else if(/youtube|landscape|16:9/.test(d))set('ratio','h');else if(/square|1:1/.test(d))set('ratio','s');
+  if(/lime|green/.test(d))set('theme','1');else if(/blue|white|light/.test(d))set('theme','2');else if(/gold|black|dark|yellow/.test(d))set('theme','0');
+  set('cstyle',/no captions|no subtitles/.test(d)?'off':'box');
+  return/fast|energetic|quick/.test(d)?1.2:/slow|calm/.test(d)?.85:1;
+}
+let tts;
+async function aiVoice(name,speed){
+  say('Loading the AI voice. The first time downloads a large model, so please wait...');
+  if(!tts){const{KokoroTTS}=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');tts=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'})}
+  ac??=new AudioContext();const parts=[];let rate=24000;
+  for(let i=0;i<scenes.length;i++){
+    say(`AI voice: scene ${i+1} of ${scenes.length}...`);
+    const a=await tts.generate(scenes[i].say,{voice:name,speed});rate=a.sampling_rate;
+    const p=new Float32Array(a.audio.length+Math.round(rate*.25));p.set(a.audio);parts.push(p);scenes[i].dur=p.length/rate;
+  }
+  voice=ac.createBuffer(1,parts.reduce((n,p)=>n+p.length,0),rate);let at=0;parts.forEach(p=>{voice.copyToChannel(p,0,at);at+=p.length});
+}
+$('gen').onclick=async()=>{
+  if(!$('script').value.trim())return say('Write a script first.');
+  const mode=$('mode').value;
+  if(mode==='stock'&&!$('key').value.trim())return say('Stock video needs a Pixabay API key.');
+  $('gen').disabled=true;
+  try{
+    stop();push();const speed=direction();makeScenes();scenes.forEach(x=>x.dur/=speed);size();
+    if($('aiv').value){voice=null;try{await aiVoice($('aiv').value,speed)}catch(e){console.error(e);say('AI voice failed to load. The video was made without it.');await new Promise(o=>setTimeout(o,2500))}}
+    if(mode==='stock')await allClips();
+    pick(0);if(mode!=='stock')say('Your video is ready on the timeline. Press Play.');
+  }finally{$('gen').disabled=false}
+};
+$('mode').onchange=()=>show(sel);
 </script>
 </body>
 </html>
