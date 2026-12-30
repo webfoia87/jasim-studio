@@ -22,15 +22,81 @@ header a{color:#a7adba;text-decoration:none;padding:4px 6px}header a:hover{color
 .go{box-shadow:0 2px 12px #ffc40040}aside,section{background:#131316;margin:6px;border:1px solid #2a2a30;border-radius:10px}main{margin:6px 0;border:1px solid #2a2a30;border-radius:10px}button{font-weight:600}.clip{background:#173b63;border:1px solid #3d7fd0}.cap{background:#6b5008;border:1px solid #c99a10}#ta{background:repeating-linear-gradient(90deg,#1f7a5a 0 3px,#134533 3px 6px)}#tm{background:repeating-linear-gradient(90deg,#7a4ab0 0 3px,#3d2460 3px 6px)}
 #msg{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:9;background:#ffc400;color:#111;padding:8px 16px;border-radius:8px;margin:0;font-weight:600;max-width:80vw}#msg:empty{display:none}
 #busy{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;padding-bottom:30px;background:#0003}#busy[hidden]{display:none}#busy div{background:#17171b;border:2px solid #ffc400;border-radius:10px;padding:14px 24px;text-align:center}
+
+/* Phase 1: project-first workflow */
+body.setup-mode{display:block;height:100vh;overflow:hidden}
+body.setup-mode>header,body.setup-mode>aside,body.setup-mode>main,body.setup-mode>section,body.setup-mode>#tl,body.setup-mode>#zoom{display:none!important}
+#project-flow{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#25202d 0%,#111116 48%,#08080b 100%);overflow:auto}
+#project-flow[hidden]{display:none}
+.pf-wrap{width:min(940px,100%);margin:auto}
+.pf-brand{font-size:14px;letter-spacing:3px;font-weight:900;color:#ffc400;margin-bottom:34px}
+.pf-title{font-size:clamp(32px,5vw,54px);line-height:1.04;letter-spacing:-1.8px;margin:0 0 12px;font-weight:850}
+.pf-sub{color:#a7adba;font-size:15px;margin:0 0 30px}
+.pf-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pf-card{background:linear-gradient(145deg,#1b1b22,#121217);border:1px solid #34313a;border-radius:18px;padding:25px;text-align:left;min-height:170px;transition:.2s}
+.pf-card:hover{border-color:#ffc400;transform:translateY(-2px)}
+.pf-card .pf-icon{font-size:28px;color:#ffc400;margin-bottom:22px}
+.pf-card strong{display:block;font-size:20px;margin-bottom:5px}
+.pf-card small{color:#a7adba;font-size:13px}
+.pf-panel{background:#15151b;border:1px solid #34313a;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 22px 80px #0007}
+.pf-panel h2{font-size:25px;margin:0 0 5px}.pf-panel>p{color:#a7adba;margin:0 0 22px}
+.pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pf-field{display:block;margin:0!important;color:#c4c7d0!important;font-size:12px;letter-spacing:.3px}
+.pf-field input,.pf-field select,.pf-field textarea{margin-top:6px;padding:11px 12px;border-radius:9px;border:1px solid #383d49;background:#0b0b10;color:#f2f2f5;width:100%;font:inherit;font-size:14px}
+.pf-field textarea{min-height:110px;resize:vertical;line-height:1.5}
+.pf-wide{grid-column:1/-1}
+.pf-modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:7px}
+.pf-mode{border:1px solid #383d49;background:#0c0c11;border-radius:9px;padding:10px 5px;text-align:center;font-size:12px;cursor:pointer}
+.pf-mode.active{border-color:#ffc400;background:#2a2414;color:#ffd45c}
+.pf-actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.pf-actions button{width:auto;min-width:125px;padding:11px 17px;border-radius:9px;margin:0}
+.pf-note{font-size:12px;color:#8e94a2;margin-top:13px;line-height:1.5}
+@media(max-width:650px){#project-flow{align-items:flex-start;padding:18px}.pf-cards,.pf-grid{grid-template-columns:1fr}.pf-modes{grid-template-columns:repeat(2,1fr)}.pf-wide{grid-column:auto}.pf-title{font-size:36px}.pf-actions{flex-wrap:wrap}.pf-actions button{flex:1}}
+
 </style>
 </head>
-<body>
+<body class="setup-mode">
+
+<div id="project-flow">
+  <div class="pf-wrap" id="pf-home">
+    <div class="pf-brand">▶ JASIM STUDIO</div>
+    <h1 class="pf-title">Make videos that<br><span style="color:#ffc400">keep people watching.</span></h1>
+    <p class="pf-sub">Your documentary video production workspace.</p>
+    <div class="pf-cards">
+      <button class="pf-card" id="pf-new"><div class="pf-icon">＋</div><strong>New Project</strong><small>Set up your video, script, voice and direction.</small></button>
+      <button class="pf-card" id="pf-open"><div class="pf-icon">↗</div><strong>Open Project</strong><small>Continue from a saved Jasim Studio project file.</small></button>
+    </div>
+    <p class="pf-note">Your existing editor and editing tools will open after project setup.</p>
+  </div>
+  <div class="pf-wrap" id="pf-setup" hidden>
+    <div class="pf-brand">▶ JASIM STUDIO / NEW PROJECT</div>
+    <div class="pf-panel">
+      <h2>Set up your video</h2><p>Choose the basics. Scene planning will be automatic.</p>
+      <div class="pf-grid">
+        <label class="pf-field pf-wide">Project name<input id="pf-name" value="My Documentary"></label>
+        <div class="pf-field pf-wide">Video type
+          <div class="pf-modes" id="pf-modes">
+            <button class="pf-mode active" data-mode="documentary">Documentary</button><button class="pf-mode" data-mode="hybrid">Hybrid</button><button class="pf-mode" data-mode="stock">Stock</button><button class="pf-mode" data-mode="explainer">Explainer</button><button class="pf-mode" data-mode="3d">3D Motion</button>
+          </div>
+        </div>
+        <label class="pf-field">Video size<select id="pf-ratio"><option value="h">16:9 — YouTube</option><option value="v">9:16 — Vertical</option><option value="s">1:1 — Square</option></select></label>
+        <label class="pf-field">Resolution<select id="pf-quality"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K</option></select></label>
+        <label class="pf-field pf-wide">Video script<textarea id="pf-script" placeholder="Paste your complete video script here..."></textarea></label>
+        <label class="pf-field pf-wide">Voiceover recording<input id="pf-voice" type="file" accept="audio/*"></label>
+        <label class="pf-field pf-wide">Video direction<textarea id="pf-dir" placeholder="Example: Create a cinematic documentary with relevant short stock footage, strong storytelling, animated explanations for important ideas, modern typography, smooth transitions and subtle background music."></textarea></label>
+      </div>
+      <p class="pf-note">Automatic scene count and scene duration will be decided from your script and voiceover. You can still edit scenes in the timeline afterwards.</p>
+      <div class="pf-actions"><button id="pf-back">Back</button><button class="go" id="pf-start">Continue to editor →</button></div>
+    </div>
+  </div>
+</div>
+
 <header><b><span style="color:#ffc400">▶</span> Jasim <span style="color:#ffc400">Studio</span></b><a href="index.html">Home</a><a href="guide.html">Guide</a><button id="undo">Undo</button><button id="redo">Redo</button>
 <select id="quality" aria-label="Quality"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K</option></select>
 <select id="ratio" aria-label="Size"><option value="h">16:9</option><option value="v">9:16</option><option value="s">1:1</option></select>
 <button id="save">Save project</button><button onclick="document.getElementById('open').click()">Open</button><input type="file" id="open" accept=".json" hidden><button class="go" id="export">Export</button></header>
 <aside><div class="row"><button class="on" data-tab="p1">Script</button><button data-tab="p2">Audio</button><button data-tab="p3">Brand</button></div>
-<div class="pane" id="p1"><label>1. Video type<select id="mode"><option value="hybrid" selected>Hybrid video (stock + animated points)</option><option value="explainer">Explainer video</option><option value="stock">Stock video</option><option value="3d">3D motion animation</option></select></label>
+<div class="pane" id="p1"><label>1. Video type<select id="mode"><option value="documentary" selected>Cinematic documentary</option><option value="hybrid">Hybrid video (stock + animated points)</option><option value="explainer">Explainer video</option><option value="stock">Stock video</option><option value="3d">3D motion animation</option></select></label>
 <label>2. Video direction<textarea id="dir" rows="3" placeholder="e.g. vertical reel, blue theme, fast pace"></textarea></label>
 <label>3. Script<textarea id="script" rows="7">Stop and watch this first. Seven questions to ask before building a website. Who will own your domain? Comment your business name below.</textarea></label>
 <label>4. Voice<select id="aiv"><option value="">My own / no voice</option><option value="af_heart">AI female (English)</option><option value="am_michael">AI male (English)</option></select></label>
@@ -448,7 +514,7 @@ function fitSceneDurationsToVoice(){
   scenes.forEach((s,i)=>{s.dur=Math.max(.5,voice.duration*weights[i]/sum)});
 }
 async function fetchVisualClips(mode){
-  const targets=scenes.map((s,i)=>({s,i})).filter(({s})=>mode==='stock'||(mode==='hybrid'&&s.visual==='stock'));
+  const targets=scenes.map((s,i)=>({s,i})).filter(({s})=>mode==='stock'||((mode==='hybrid'||mode==='documentary')&&s.visual==='stock'));
   const report={loaded:0,failed:0,failedItems:[],loadedItems:[]};
   if(!targets.length)return report;
   if(!$('key').value.trim()){
@@ -477,7 +543,7 @@ $('gen').onclick=async()=>{
     stop();push();const speed=direction();makeScenes();
     if(mode==='explainer'){
       classifyExplainerScenes();
-    }else if(mode==='hybrid'){
+    }else if(mode==='hybrid'||mode==='documentary'){
       classifyHybridScenes();
     }else if(mode==='stock'){
       scenes.forEach(s=>s.visual='stock');
@@ -497,7 +563,7 @@ $('gen').onclick=async()=>{
     const summary=[`Generation complete.`,`Total scenes: ${scenes.length}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Animated / graphic scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Tip: use “Set timing by ear” to align scene changes and captions to your recorded voice.`];
     if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
     setGenerationReport(summary);
-    if(mode==='hybrid')say(`Hybrid ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
+    if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
     else if(mode==='stock')say(`Stock ready: ${result.loaded} clips added; ${result.failed} failed. Check the report below Generate Video.`);
     else say('Video scenes are ready. Check the report below Generate Video.');
   }catch(e){
@@ -512,6 +578,31 @@ $('mode').onchange=()=>show(sel);
 setInterval(()=>{const on=!!(job&&job.record);$('busy').hidden=!on;if(on)$('pct').textContent=`Exporting ${Math.round($('seek').value*100)}% (keep this tab open)`},200);
 $('cancel').onclick=()=>{stop();say('Export cancelled.')};
 for(const id of ['bright','hshow','hsize','hpos','hcol','husec'])$(id).oninput=()=>{if(id==='hcol')$('husec').checked=true;draw(+$('seek').value*total())};
+
+
+/* Phase 1 project-first workflow controller */
+(()=>{
+  const flow=$('project-flow'),home=$('pf-home'),setup=$('pf-setup');
+  let selectedMode='documentary';
+  const showHome=()=>{home.hidden=false;setup.hidden=true;};
+  const showSetup=()=>{home.hidden=true;setup.hidden=false;};
+  $('pf-new').onclick=()=>{showSetup();$('pf-script').value=$('script').value||'';$('pf-dir').value=$('dir').value||'Create a cinematic documentary with relevant short stock footage, meaningful visual explanations, modern typography, smooth transitions and subtle background music.';$('pf-ratio').value=$('ratio').value;$('pf-quality').value=$('quality').value;};
+  $('pf-back').onclick=showHome;
+  $('pf-modes').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selectedMode=b.dataset.mode;$('pf-modes').querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));});
+  $('pf-start').onclick=async()=>{
+    const script=$('pf-script').value.trim();
+    if(!script){$('pf-script').focus();return say('Please add your video script first.');}
+    $('script').value=script;$('dir').value=$('pf-dir').value;$('ratio').value=$('pf-ratio').value;$('quality').value=$('pf-quality').value;
+    $('mode').value=selectedMode;
+    const f=$('pf-voice').files[0];
+    if(f){const dt=new DataTransfer();dt.items.add(f);$('voice').files=dt.files;try{voice=await load(f);say('Voiceover loaded.')}catch{say('Voiceover could not be opened. Please try MP3 or WAV.');return;}}
+    try{localStorage.setItem('jasimProjectName',$('pf-name').value.trim()||'Untitled Project');localStorage.setItem('jasimProjectMode',selectedMode);}catch{}
+    makeScenes();size();pick(0);flow.hidden=true;document.body.classList.remove('setup-mode');
+    say('Project setup complete. Review your settings, then click Generate video.');
+  };
+  $('pf-open').onclick=()=>{flow.hidden=true;document.body.classList.remove('setup-mode');$('open').click();};
+})();
+
 </script>
 </body>
-</html>
+</html> 
