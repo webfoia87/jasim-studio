@@ -34,7 +34,7 @@ header a{color:#a7adba;text-decoration:none;padding:4px 6px}header a:hover{color
 <label>2. Video direction<textarea id="dir" rows="3" placeholder="e.g. vertical reel, blue theme, fast pace"></textarea></label>
 <label>3. Script<textarea id="script" rows="7">Stop and watch this first. Seven questions to ask before building a website. Who will own your domain? Comment your business name below.</textarea></label>
 <label>4. Voice<select id="aiv"><option value="">My own / no voice</option><option value="af_heart">AI female (English)</option><option value="am_michael">AI male (English)</option></select></label>
-<button class="go" id="gen">Generate video</button>
+<button class="go" id="gen">Generate video</button><div id="genreport" role="status" style="margin-top:8px;padding:9px;border:1px solid #383d49;border-radius:7px;color:#d8dbe2;white-space:pre-wrap">Generation report will appear here.</div>
 <label>Pixabay API key (for hybrid stock footage)<input type="password" id="key"></label></div>
 <div class="pane" id="p2" hidden><label>Voiceover<input type="file" id="voice" accept="audio/*"></label><button id="mic">🎙 Record voice</button><label>Voice volume<input type="range" id="vvol" min="0" max="1.5" step="0.05" value="1"></label><button id="tap">Set timing by ear</button><label>Music<input type="file" id="music" accept="audio/*"></label><label>Music volume<input type="range" id="vol" min="0" max="0.5" step="0.01" value="0.1"></label></div>
 <div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option></select></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Custom brand colour<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Custom font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Add intro</button><button id="outro">Add outro</button></div>
@@ -404,22 +404,44 @@ async function aiVoice(name,speed){
   voice=ac.createBuffer(1,parts.reduce((n,p)=>n+p.length,0),rate);let at=0;parts.forEach(p=>{voice.copyToChannel(p,0,at);at+=p.length});
 }
 
+function isKeyIdea(text){
+  const t=(text||'').trim();
+  // Use points only for clearly signposted takeaways, lists, numbers or direct instructions.
+  return /\b(key takeaway|key point|remember this|important|the main reason|the result is|our focus|first impression|in short|for example|step \d+|number \d+)\b/i.test(t)
+    || /(?:^|\s)\d+[.)]/.test(t)
+    || /[:;].{8,}/.test(t)
+    || /\b(you should|you must|you need to|make sure|never|always|the problem is|the solution is)\b/i.test(t);
+}
 function classifyHybridScenes(){
-  const important=/\b(important|key point|remember|must|should|need to|why|how|what|whether|because|therefore|first impression|trust|professional|focus|benefit|result|mistake|problem|solution|lekin|agar|balkay|sochiye|ready to|that's where)\b|[!?؟]|^\s*\d+[\).]/i;
   scenes.forEach((s,i)=>{
-    const text=s.say||'';
-    const isKey=i===0||important.test(text);
-    s.visual=isKey?'graphic':'stock';
+    const key=i===0||isKeyIdea(s.say);
+    s.visual=key?'graphic':'stock';
     if(i===0){s.layout='title';return}
-    if(isKey){
+    if(key){
       s.layout='points';
-      s.head=text.split(/\s+/).slice(0,6).join(' ');
+      s.head=s.say.split(/\s+/).slice(0,7).join(' ');
       s.tr='fade';
     }else{
       s.layout='icon';
-      s.head=text.split(/\s+/).slice(0,5).join(' ');
+      s.head=s.say.split(/\s+/).slice(0,6).join(' ');
     }
   });
+}
+function classifyExplainerScenes(){
+  scenes.forEach((s,i)=>{
+    if(i===0){s.layout='title';s.visual='graphic';return}
+    if(isKeyIdea(s.say)){
+      s.layout='points';s.visual='graphic';s.tr='fade';
+      s.head=s.say.split(/\s+/).slice(0,7).join(' ');
+    }else{
+      s.layout='icon';s.visual='graphic';
+      s.head=s.say.split(/\s+/).slice(0,6).join(' ');
+    }
+  });
+}
+function setGenerationReport(lines){
+  const box=$('genreport');
+  if(box)box.textContent=lines.join('\n');
 }
 function fitSceneDurationsToVoice(){
   if(!voice||!scenes.length)return;
@@ -428,21 +450,23 @@ function fitSceneDurationsToVoice(){
   scenes.forEach((s,i)=>{s.dur=Math.max(.5,voice.duration*weights[i]/sum)});
 }
 async function fetchVisualClips(mode){
-  const targets=scenes.filter(s=>mode==='stock'||(mode==='hybrid'&&s.visual==='stock'));
-  if(!targets.length)return {loaded:0,failed:0};
+  const targets=scenes.map((s,i)=>({s,i})).filter(({s})=>mode==='stock'||(mode==='hybrid'&&s.visual==='stock'));
+  const report={loaded:0,failed:0,failedItems:[],loadedItems:[]};
+  if(!targets.length)return report;
   if(!$('key').value.trim()){
     if(mode==='stock')throw Error('Stock video needs a Pixabay API key.');
-    say('Hybrid scenes are ready. Add a Pixabay API key to include stock footage.');
-    return {loaded:0,failed:targets.length};
+    report.failed=targets.length;
+    report.failedItems=targets.map(({s,i})=>`Scene ${i+1}: ${s.head}`);
+    targets.forEach(({s})=>s.visual='graphic');
+    return report;
   }
-  let loaded=0,failed=0;
-  for(let i=0;i<targets.length;i++){
-    const s=targets[i];
-    say(`Finding stock footage ${i+1}/${targets.length}...`);
-    try{await fetchClip(s);loaded++}
-    catch(e){failed++;s.visual='graphic';console.warn('Stock clip skipped:',e)}
+  for(let n=0;n<targets.length;n++){
+    const {s,i}=targets[n];
+    say(`Finding stock footage ${n+1}/${targets.length}...`);
+    try{await fetchClip(s);report.loaded++;report.loadedItems.push(`Scene ${i+1}: ${s.head}`)}
+    catch(e){report.failed++;report.failedItems.push(`Scene ${i+1}: ${s.head} — ${e.message}`);s.visual='graphic';console.warn('Stock clip skipped:',e)}
   }
-  return {loaded,failed};
+  return report;
 }
 
 $('gen').onclick=async()=>{
@@ -450,15 +474,11 @@ $('gen').onclick=async()=>{
   const mode=$('mode').value;
   if(mode==='stock'&&!$('key').value.trim())return say('Stock video needs a Pixabay API key.');
   $('gen').disabled=true;
+  setGenerationReport(['Generating scenes and checking stock footage...']);
   try{
     stop();push();const speed=direction();makeScenes();
-    if(mode==='explainer'&&scenes.length>2){
-      const [first,...rest]=scenes;scenes=[first];
-      for(let i=0;i<rest.length;i+=3){
-        const part=rest.slice(i,i+3);
-        scenes.push({...part[0],layout:'points',visual:'graphic',head:'Key points '+(i/3+1),
-          say:part.map(x=>x.say).join(' '),dur:part.reduce((n,x)=>n+x.dur,0),tr:'fade'});
-      }
+    if(mode==='explainer'){
+      classifyExplainerScenes();
     }else if(mode==='hybrid'){
       classifyHybridScenes();
     }else if(mode==='stock'){
@@ -476,13 +496,12 @@ $('gen').onclick=async()=>{
     fitSceneDurationsToVoice();
     const result=await fetchVisualClips(mode);
     pick(0);
-    if(mode==='hybrid'){
-      say(`Hybrid video ready: ${result.loaded} stock clips added, ${result.failed} scenes use animated graphics. Press Play.`);
-    }else if(mode==='stock'){
-      say(`Stock video ready: ${result.loaded} clips added. Press Play.`);
-    }else{
-      say('Your video is ready on the timeline. Press Play.');
-    }
+    const summary=[`Generation complete.`,`Total scenes: ${scenes.length}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Animated / graphic scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Tip: use “Set timing by ear” to align scene changes and captions to your recorded voice.`];
+    if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
+    setGenerationReport(summary);
+    if(mode==='hybrid')say(`Hybrid ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
+    else if(mode==='stock')say(`Stock ready: ${result.loaded} clips added; ${result.failed} failed. Check the report below Generate Video.`);
+    else say('Video scenes are ready. Check the report below Generate Video.');
   }catch(e){
     console.error(e);
     say(e?.message||'Video generation failed. Please try again.');
