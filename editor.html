@@ -126,15 +126,78 @@ let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$
 const KEYS=[['domain|website','web design laptop'],['mobile|phone','using smartphone'],['cost|money|price|pay','money calculator'],['login|password|logins','password security'],['comment|social','social media phone'],['order|restaurant|khana','restaurant food'],['store|dukaan|shop','online shopping'],['customer','customer meeting'],['time|day|when','clock calendar'],['stop|wrong|problem|mistake','stressed office worker'],['support|fix|help','customer support headset'],['business','small business owner']];
 const query=t=>(KEYS.find(([k])=>RegExp(k,'i').test(t))||[0,'developer working laptop'])[1];
 const ICON=[['domain|website','🌐'],['mobile|phone','📱'],['kharch|paise|price','💰'],['login|password','🔑'],['comment','💬'],['order|restaurant','🍔'],['store|dukaan','🛒'],['customer','👥'],['time|when','⏱️'],['stop|wrong|mistake','⚠️'],['support','🛠️'],['video|dekh','🎬']];
+function splitScriptIntoSentences(raw){
+  return (raw||'').replace(/\r/g,'\n').split(/\n+/).flatMap(block=>
+    (block.match(/[^.?!۔؟]+[.?!۔؟]*/g)||[]).map(x=>x.trim()).filter(Boolean)
+  );
+}
+function sceneQuery(text){
+  const t=text.toLowerCase();
+  const rules=[
+    [/e.?commerce|online store|shopping cart|product page|checkout|buy online/,'ecommerce online shopping website laptop'],
+    [/website|web design|landing page|online presence|digital presence|homepage/,'modern website design laptop screen office'],
+    [/customer|client|audience|buyer|people.*search/,'business customer using laptop online search'],
+    [/social media|instagram|facebook|youtube|online platform/,'social media marketing smartphone business'],
+    [/team|employee|communication|meeting|collaborat/,'professional business team meeting office'],
+    [/money|cost|price|budget|payment|revenue|profit/,'business finance payment calculator laptop'],
+    [/problem|mistake|risk|danger|fail|wrong/,'business professional reviewing problem documents'],
+    [/solution|improve|better|growth|success|result/,'business growth strategy team working'],
+    [/mobile|phone|smartphone|app/,'person using smartphone mobile application'],
+    [/data|statistics|research|number|percentage|report/,'business analytics data dashboard screen'],
+    [/future|technology|digital|artificial intelligence|ai/,'modern technology innovation office'],
+    [/trust|professional|brand|identity|first impression/,'professional brand identity business office']
+  ];
+  return (rules.find(([re])=>re.test(t))||[null,'professional documentary business office footage'])[1];
+}
+function extractListItems(text){
+  const t=(text||'').trim();
+  const colon=t.indexOf(':');
+  if(colon>=0){
+    const tail=t.slice(colon+1).trim();
+    const items=tail.split(/[,;]|\band\b/i).map(x=>x.trim()).filter(x=>x.length>2);
+    if(items.length>=2)return {head:t.slice(0,colon).trim(),items:items.slice(0,4)};
+  }
+  const bullets=t.split(/\s*(?:\d+[.)]|[-•])\s+/).map(x=>x.trim()).filter(Boolean);
+  if(bullets.length>=3)return {head:bullets.shift()||'Key points',items:bullets.slice(0,4)};
+  return null;
+}
 function makeScenes(){
-  const lines=($('script').value.match(/[^.?!۔؟]+[.?!۔؟]*/g)||[]).map(s=>s.trim()).filter(Boolean);
-  scenes=lines.map((t,i)=>{
-    const num=/seven|\b7\b|one|two|three|four|five|six|eight|nine|ten/i.test(t);
-    return{say:t,head:t.split(/\s+/).slice(0,5).join(' '),layout:i===0?'title':num?'number':'icon',
-      extra:num?(t.match(/\b\d+\b/)||['7'])[0]:(ICON.find(([k])=>RegExp(k,'i').test(t))||[0,'✨'])[1],
-      dur:Math.max(1.5,t.split(/\s+/).length/2.3),img:null,vid:null,q:query(t),tr:['zoom','slide','up'][i%3],visual:'graphic'};
+  const sentences=splitScriptIntoSentences($('script').value);
+  const mode=$('mode').value;
+  const groups=[];let current=[],count=0;
+  // Keep short connected sentences together; avoid turning every short sentence into a scene.
+  sentences.forEach((line,i)=>{
+    const words=line.split(/\s+/).filter(Boolean).length;
+    const dramatic=/^(but|however|imagine|so|now|remember|finally|that's where|and first)/i.test(line);
+    if(current.length && (count+words>24 || (dramatic&&count>=10))){groups.push(current);current=[];count=0;}
+    current.push(line);count+=words;
+    if(count>=18 || /[?!؟]$/.test(line) && count>=10){groups.push(current);current=[];count=0;}
   });
-  sel=0;list();show(0);say('Scenes are ready.');
+  if(current.length)groups.push(current);
+  const chunks=groups.map(g=>g.join(' ').trim()).filter(Boolean);
+  scenes=chunks.map((t,i)=>{
+    const listItems=extractListItems(t);
+    const isFirst=i===0;
+    const isLast=i===chunks.length-1;
+    const isCTA=/let'?s build|contact us|start today|ready to|follow|subscribe|thank you|visit our|get started/i.test(t);
+    const compare=/\b(vs\.?|versus|before and after|instead of|rather than|compared with)\b/i.test(t);
+    const number=/\b\d+(?:\.\d+)?%?\b/.test(t);
+    const question=/\?$/.test(t);
+    let layout='none',visual='stock',head='',extra='';
+    if(isFirst){layout='title';visual='graphic';head=t;}
+    else if(listItems){layout='list';visual='graphic';head=listItems.head;extra=listItems.items.join(';');}
+    else if(compare){layout='compare';visual='graphic';head='The difference';extra=t.replace(/\b(vs\.?|versus|before and after|instead of|rather than|compared with)\b/i,';').slice(0,100);}
+    else if(number){layout='number';visual='graphic';head=t;extra=(t.match(/\b\d+(?:\.\d+)?%?\b/)||[''])[0];}
+    else if(isLast||isCTA){layout='text';visual='graphic';head=t;}
+    else if(mode==='explainer'){layout='text';visual='graphic';head=t;}
+    else if(mode==='3d'){layout='text';visual='graphic';head=t;}
+    else if(mode==='stock'){layout='none';visual='stock';}
+    else if(question){layout='text';visual='graphic';head=t;}
+    else if(mode==='hybrid' && /important|key point|the reason|the result|the problem|the solution|for example|this means/i.test(t)){layout='text';visual='graphic';head=t;}
+    return {say:t,head:head||t.split(/\s+/).slice(0,7).join(' '),layout,extra:extra||' ',dur:Math.max(2.5,t.split(/\s+/).length/2.5),img:null,vid:null,q:sceneQuery(t),tr:['fade','zoom','slide','up'][i%4],visual,kind:visual==='stock'?'stock':layout};
+  });
+  if(!scenes.length){say('No usable sentences found in the script.');return;}
+  sel=0;list();show(0);say(`Automatic planner created ${scenes.length} scenes from ${sentences.length} script sections.`);
 }
 
 let sel=0,hist=[],redo=[];
@@ -475,32 +538,18 @@ async function aiVoice(name,speed){
   voice=ac.createBuffer(1,parts.reduce((n,p)=>n+p.length,0),rate);let at=0;parts.forEach(p=>{voice.copyToChannel(p,0,at);at+=p.length});
 }
 
-function getExplainerItems(line){
-  const t=(line||'').trim(),colon=t.indexOf(':');
-  if(colon>=0){
-    const tail=t.slice(colon+1).trim();
-    const items=tail.split(/[,;]|\band\b/).map(x=>x.trim()).filter(x=>x.length>2);
-    if(items.length>=2)return {head:t.slice(0,colon).trim(),items:items.slice(0,4)};
-  }
-  const numbered=t.split(/\s+(?=\d+[.)]\s)/).map(x=>x.replace(/^\d+[.)]\s*/, '').trim()).filter(Boolean);
-  if(numbered.length>=2)return {head:'Key points',items:numbered.slice(0,4)};
-  return null;
-}
-function isKeyIdea(text){return !!getExplainerItems(text)}
+function getExplainerItems(line){return extractListItems(line)}
+function isKeyIdea(text){return !!extractListItems(text)}
 function classifyHybridScenes(){
   scenes.forEach((s,i)=>{
-    if(i===0){s.visual='graphic';s.layout='title';return}
-    const items=getExplainerItems(s.say);
-    if(items){s.visual='graphic';s.layout='points';s.head=items.head||'Key points';s.extra=items.items.join(';');s.tr='fade';}
-    else{s.visual='stock';s.layout='none';s.head='';}
+    if(s.layout==='title'||s.layout==='list'||s.layout==='compare'||s.layout==='number'||s.layout==='text')return;
+    s.visual='stock';s.layout='none';s.head=s.say.split(/\s+/).slice(0,7).join(' ');
   });
 }
 function classifyExplainerScenes(){
-  scenes.forEach((s,i)=>{
-    if(i===0){s.layout='title';s.visual='graphic';return}
-    const items=getExplainerItems(s.say);
-    if(items){s.layout='points';s.visual='graphic';s.head=items.head||'Key points';s.extra=items.items.join(';');s.tr='fade';}
-    else{s.layout='text';s.visual='graphic';s.head=s.say;s.extra='';}
+  scenes.forEach(s=>{
+    if(s.layout==='title'||s.layout==='list'||s.layout==='compare'||s.layout==='number')return;
+    s.visual='graphic';s.layout='text';s.head=s.say;s.extra='';
   });
 }
 function setGenerationReport(lines){
@@ -521,14 +570,14 @@ async function fetchVisualClips(mode){
     if(mode==='stock')throw Error('Stock video needs a Pixabay API key.');
     report.failed=targets.length;
     report.failedItems=targets.map(({s,i})=>`Scene ${i+1}: ${s.head}`);
-    targets.forEach(({s})=>s.visual='graphic');
+    targets.forEach(({s})=>{s.visual='graphic';s.layout='text';s.head=s.say;});
     return report;
   }
   for(let n=0;n<targets.length;n++){
     const {s,i}=targets[n];
     say(`Finding stock footage ${n+1}/${targets.length}...`);
     try{await fetchClip(s);report.loaded++;report.loadedItems.push(`Scene ${i+1}: ${s.head}`)}
-    catch(e){report.failed++;report.failedItems.push(`Scene ${i+1}: ${s.head} — ${e.message}`);s.visual='graphic';console.warn('Stock clip skipped:',e)}
+    catch(e){report.failed++;report.failedItems.push(`Scene ${i+1}: ${s.head} — ${e.message}`);s.visual='graphic';s.layout='text';s.head=s.say;console.warn('Stock clip skipped:',e)}
   }
   return report;
 }
@@ -546,9 +595,9 @@ $('gen').onclick=async()=>{
     }else if(mode==='hybrid'||mode==='documentary'){
       classifyHybridScenes();
     }else if(mode==='stock'){
-      scenes.forEach(s=>s.visual='stock');
+      scenes.forEach(s=>{s.visual='stock';s.layout='none';});
     }else{
-      scenes.forEach(s=>s.visual='graphic');
+      scenes.forEach(s=>{s.visual='graphic';if(s.layout==='none'){s.layout='text';s.head=s.say;}});
     }
     scenes.forEach(x=>x.dur/=speed);
     size();
@@ -560,7 +609,7 @@ $('gen').onclick=async()=>{
     fitSceneDurationsToVoice();
     const result=await fetchVisualClips(mode);
     pick(0);
-    const summary=[`Generation complete.`,`Total scenes: ${scenes.length}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Animated / graphic scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Tip: use “Set timing by ear” to align scene changes and captions to your recorded voice.`];
+    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes: ${scenes.filter(x=>x.visual==='stock').length}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Scene plan: opening, narrative footage, key explanations and closing.`,`Note: exact word-level voice synchronization is part of Phase 3.`];
     if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
     setGenerationReport(summary);
     if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
@@ -605,4 +654,4 @@ for(const id of ['bright','hshow','hsize','hpos','hcol','husec'])$(id).oninput=(
 
 </script>
 </body>
-</html> 
+</html>
