@@ -519,9 +519,20 @@ function draw(T){
     // Clean narration beat: let the caption and visual background carry the spoken line.
   }
   g.restore();g.globalAlpha=1;HEAD=null;
-  const style=$('cstyle').value,words=s.say.split(/\s+/),now=Math.max(0,Math.min(words.length-1,Math.floor(t/s.dur*words.length)));
-  if(style!=='off'&&s.say){
-    const size=+$('csize').value*u,from=now-now%4,chunk=style==='one'?[words[now]]:words.slice(from,from+4);
+  const style=$('cstyle').value,words=s.say.split(/\s+/).filter(Boolean);
+  const captionWeights=words.map(w=>{
+    const core=w.replace(/[^\p{L}\p{N}]/gu,'');
+    const syllables=(core.match(/[aeiouyаеёиоуыэюя]+/gi)||[]).length;
+    const pause=/[,;:]$/.test(w)?.22:/[.!?؟۔]$/.test(w)?.42:0;
+    return Math.max(1,syllables)+pause;
+  });
+  const captionTotal=captionWeights.reduce((a,b)=>a+b,0)||1;
+  let captionElapsed=Math.max(0,Math.min(.999,t/Math.max(.01,s.dur)))*captionTotal,now=0;
+  while(now<words.length-1&&captionElapsed>=captionWeights[now]){captionElapsed-=captionWeights[now];now++;}
+  const duplicateMainText=['title','text','number'].includes(s.layout)&&
+    (s.head||'').trim().replace(/\s+/g,' ').toLowerCase()===(s.say||'').trim().replace(/\s+/g,' ').toLowerCase();
+  if(style!=='off'&&s.say&&!duplicateMainText){
+    const size=+$('csize').value*u,from=style==='one'?now:Math.floor(now/4)*4,chunk=style==='one'?[words[now]]:words.slice(from,from+4);
     g.font=`800 ${size}px ${FONT}`;g.textAlign='left';g.textBaseline='middle';
     const full=g.measureText(chunk.join(' ')).width,fit=Math.min(1,W*.9/full);
     g.save();g.translate(cx,H*+$('cpos').value);g.scale(fit,fit);
@@ -691,6 +702,19 @@ function classifyExplainerScenes(){
     [/process|step|first|second|third|then|finally/i,'diagram','How it works'],
     [/focus|simple|our goal|our aim/i,'points','Our focus']
   ];
+  const alternates={
+    journey:['search','diagram','website'],
+    search:['website','journey','design'],
+    phone:['website','design','visual'],
+    design:['visual','website','phone'],
+    website:['visual','design','search'],
+    number:['diagram','points','text'],
+    compare:['diagram','journey','visual'],
+    diagram:['journey','visual','points'],
+    points:['diagram','text','visual'],
+    text:['title','visual','diagram']
+  };
+  const counts={};
   scenes.forEach((s,i)=>{
     const t=(s.say||'').trim();
     const isFirst=i===0,isLast=i===scenes.length-1;
@@ -706,14 +730,22 @@ function classifyExplainerScenes(){
     else if(compare){s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after|without)\b/i,';');}
     else if(numeric){s.layout='number';s.head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
     else if(cta||isLast){s.layout='text';s.head=t;}
-    else if(question){s.layout='points';s.head='Think about this';s.extra=t;}
+    else if(question){s.layout='search';s.head='Think about this';s.extra=t;}
     else if(match){s.layout=match[1];s.head=match[2];s.extra=t;}
     else if(/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always)\b/i.test(t)){
       s.layout='points';s.head='Key idea';s.extra=t;
     }else{
-      // Narration-only beat: minimal background, large kinetic caption, no repeated card.
+      // Ordinary narration stays visually quiet instead of becoming a generic card.
       s.layout='none';s.head='';s.extra='';
     }
+    // Consecutive scenes should not repeat the same composition when an
+    // equivalent visual treatment is available.
+    const previous=scenes[i-1]?.layout;
+    if(i>0&&s.layout===previous&&alternates[s.layout]){
+      const next=alternates[s.layout].find(layout=>layout!==previous);
+      if(next)s.layout=next;
+    }
+    counts[s.layout]=(counts[s.layout]||0)+1;
   });
 }
 function setGenerationReport(lines){
@@ -722,9 +754,26 @@ function setGenerationReport(lines){
 }
 function fitSceneDurationsToVoice(){
   if(!voice||!scenes.length)return;
-  const weights=scenes.map(s=>Math.max(1,(s.say||'').trim().split(/\s+/).filter(Boolean).length));
+  // Estimate speech load from syllables and punctuation pauses, then make the
+  // scene timeline add up to the recording exactly (without imposing a .5s
+  // minimum that can make the video longer than its voiceover).
+  const weights=scenes.map(s=>{
+    const text=(s.say||'').trim();
+    const words=text.split(/\s+/).filter(Boolean);
+    const speech=words.reduce((sum,w)=>{
+      const core=w.replace(/[^\p{L}\p{N}]/gu,'');
+      return sum+Math.max(1,(core.match(/[aeiouyаеёиоуыэюя]+/gi)||[]).length);
+    },0);
+    const pauses=(text.match(/[,;:]/g)||[]).length*.45+(text.match(/[.!?؟۔]/g)||[]).length*.7;
+    return Math.max(1,speech+pauses);
+  });
   const sum=weights.reduce((a,b)=>a+b,0)||1;
-  scenes.forEach((s,i)=>{s.dur=Math.max(.5,voice.duration*weights[i]/sum)});
+  const floor=Math.min(.65,voice.duration/scenes.length*.55);
+  const remaining=Math.max(0,voice.duration-floor*scenes.length);
+  const weightSum=weights.reduce((a,b)=>a+b,0)||1;
+  scenes.forEach((scene,i)=>{scene.dur=floor+remaining*weights[i]/weightSum;});
+  const drift=voice.duration-scenes.reduce((a,x)=>a+x.dur,0);
+  scenes[scenes.length-1].dur=Math.max(.1,scenes.at(-1).dur+drift);
 }
 async function fetchVisualClips(mode){
   const targets=scenes.map((s,i)=>({s,i})).filter(({s})=>s.visual==='stock');
@@ -744,7 +793,9 @@ async function fetchVisualClips(mode){
       report.loaded++;report.loadedItems.push(`Scene ${i+1}: ${s.head}`);
     }catch(e){
       report.failed++;report.failedItems.push(`Scene ${i+1}: ${s.head} — ${e.message}`);
-      s.visual='graphic';s.layout='text';s.head=s.say;
+      // Do not replace a failed stock search with another giant text card.
+      // Keep the spoken caption and use a clean graphic background instead.
+      s.visual='graphic';s.layout='none';s.head='';
       console.warn('Stock clip skipped:',e);
     }
   }
@@ -757,7 +808,7 @@ $('gen').onclick=async()=>{
   $('gen').disabled=true;
   setGenerationReport(['Generating scenes and checking stock footage...']);
   try{
-    stop();push();const speed=direction();makeScenes();
+    stop();push();used.clear();const speed=direction();makeScenes();
     if(mode==='explainer'){
       classifyExplainerScenes();
     }else if(mode==='hybrid'||mode==='documentary'){
@@ -777,7 +828,7 @@ $('gen').onclick=async()=>{
     fitSceneDurationsToVoice();
     const result=await fetchVisualClips(mode);
     pick(0);
-    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Scene styles: ${Object.entries(scenes.reduce((a,x)=>(a[x.layout]=(a[x.layout]||0)+1,a),{})).map(([k,v])=>k+': '+v).join(', ')}`,`Note: exact word-level voice synchronization is part of Phase 3.`];
+    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded ('+voice.duration.toFixed(2)+'s)':'not loaded'}`,`Scene styles: ${Object.entries(scenes.reduce((a,x)=>(a[x.layout]=(a[x.layout]||0)+1,a),{})).map(([k,v])=>k+': '+v).join(', ')}`,`Caption timing: syllable- and punctuation-weighted estimate; exact phoneme alignment is not available in this browser-only editor.`];
     if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
     setGenerationReport(summary);
     if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
