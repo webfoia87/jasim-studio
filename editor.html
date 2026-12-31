@@ -257,7 +257,7 @@ function list(){
   track();
   const box=$('list'),s=scenes[sel];if(!s){box.innerHTML='';return}
   box.innerHTML=`<b>Scene ${sel+1}</b>
-<label>Layout<select data-k="layout">${opts([['title','Title'],['text','Large text'],['none','Clean footage'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)'],['points','Explainer points'],['diagram','Diagram'],['visual','Visual example']])}</select></label>
+<label>Layout<select data-k="layout">${opts([['title','Title'],['text','Large text'],['none','Clean footage'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)'],['points','Explainer points'],['diagram','Diagram'],['visual','Visual example'],['journey','Customer journey'],['search','Search'],['phone','Mobile'],['design','Design'],['website','Website mockup']])}</select></label>
 <label>Screen text<input data-k="head"></label>
 <label>Icon, number or list points (;)<input data-k="extra"></label>
 <label>Caption<textarea data-k="say" rows="3"></textarea></label>
@@ -398,6 +398,63 @@ function draw(T){
         g.stroke();
       }
     });
+  }else if(s.layout==='journey'){
+    text(s.head||'Customer journey',cx,H*.17,76*u,wide,ink,900);
+    const stages=[['01','DISCOVER'],['02','EXPLORE'],['03','TRUST'],['04','CONTACT']];
+    const w=Math.min(W*.19,330*u),h=H*.2,gap=W*.025,total=4*w+3*gap,start=cx-total/2;
+    stages.forEach((a,n)=>{
+      const p=ease((t-.15-n*.18)/.35),x=start+n*(w+gap),y=H*.39+(1-p)*32*u;
+      g.globalAlpha=p;box(x,y,w,h,n===2?acc:card);
+      text(a[0],x+w/2,y+h*.34,46*u,w*.8,n===2?bg:acc,900);
+      text(a[1],x+w/2,y+h*.72,29*u,w*.9,n===2?bg:ink,800);
+      if(n<3){g.strokeStyle=acc;g.lineWidth=5*u;g.beginPath();g.moveTo(x+w+5*u,y+h/2);g.lineTo(x+w+gap-5*u,y+h/2);g.stroke()}
+    });
+    text(s.say,cx,H*.75,42*u,wide,ink,700);
+  }else if(s.layout==='search'){
+    text(s.head||'Online discovery',cx,H*.17,76*u,wide,ink,900);
+    const bw=W*.68,bx=cx-bw/2,by=H*.34;
+    box(bx,by,bw,H*.12,'#f4f6fa');
+    g.fillStyle='#17202a';g.beginPath();g.arc(bx+48*u,by+H*.06,15*u,0,Math.PI*2);g.stroke();
+    text('Search for a business...',bx+bw*.53,by+H*.06,34*u,bw*.78,'#17202a',600);
+    for(let n=0;n<3;n++){
+      const y=by+H*(.2+n*.115),p=ease((t-.25-n*.2)/.35);g.globalAlpha=p;
+      box(bx,y,bw,H*.085,n===0?'#253342':card);
+      box(bx+24*u,y+14*u,bw*.19,H*.055,n===0?acc:'#485361');
+      box(bx+bw*.27,y+H*.02,bw*.58,H*.018,'#ffffff88');
+      box(bx+bw*.27,y+H*.045,bw*.43,H*.014,'#ffffff44');
+    }
+    text(s.say,cx,H*.82,40*u,wide,ink,700);
+  }else if(s.layout==='phone'){
+    text(s.head||'Mobile experience',cx,H*.16,76*u,wide,ink,900);
+    const pw=Math.min(W*.29,470*u),ph=H*.58,px=cx-pw/2,py=H*.27;
+    box(px,py,pw,ph,'#dfe6ef');box(px+12*u,py+12*u,pw-24*u,ph-24*u,'#111820');
+    box(px+pw*.1,py+ph*.12,pw*.8,ph*.07,acc);
+    box(px+pw*.1,py+ph*.26,pw*.8,ph*.22,'#263342');
+    box(px+pw*.1,py+ph*.55,pw*.8,ph*.035,'#ffffff88');
+    box(px+pw*.1,py+ph*.64,pw*.64,ph*.035,'#ffffff55');
+    box(px+pw*.1,py+ph*.76,pw*.45,ph*.1,acc);
+    text(s.say,cx,H*.91,38*u,wide,ink,700);
+  }else if(s.layout==='design'){
+    text(s.head||'Professional design',cx,H*.16,76*u,wide,ink,900);
+    const x=W*.12,y=H*.32,w=W*.76,h=H*.38;
+    box(x,y,w,h,'#f2f4f7');
+    box(x,y,w*.28,h,'#172637');
+    box(x+w*.34,y+h*.16,w*.54,h*.1,'#182536');
+    box(x+w*.34,y+h*.36,w*.43,h*.035,'#8793a0');
+    box(x+w*.34,y+h*.46,w*.48,h*.035,'#aeb7c1');
+    box(x+w*.34,y+h*.64,w*.2,h*.13,acc);
+    text(s.say,cx,H*.81,40*u,wide,ink,700);
+  }else if(s.layout==='website'){
+    const title=s.head||'Website example';
+    text(title,cx,H*.15,72*u,wide,ink,900);
+    const bx=W*.12,by=H*.29,bw=W*.76,bh=H*.43;
+    box(bx,by,bw,bh,'#111820');box(bx,by,bw,H*.055,acc);
+    box(bx+bw*.06,by+bh*.18,bw*.35,bh*.65,'#263342');
+    box(bx+bw*.48,by+bh*.2,bw*.43,bh*.09,acc);
+    box(bx+bw*.48,by+bh*.37,bw*.34,bh*.035,'#ffffff55');
+    box(bx+bw*.48,by+bh*.47,bw*.38,bh*.035,'#ffffff33');
+    box(bx+bw*.48,by+bh*.61,bw*.2,bh*.12,acc);
+    text(s.say,cx,H*.81,38*u,wide,ink,700);
   }else if(s.layout==='visual'){
     const title=s.head||'Visual example';
     text(title,cx,H*.15,72*u,wide,ink,900);
@@ -623,15 +680,15 @@ function classifyHybridScenes(){
 }
 function classifyExplainerScenes(){
   const rules=[
-    [/website|web design|digital presence|online identity|homepage|landing page|e-commerce|online store/i,'visual','Website example'],
-    [/customer|client|audience|trust|people/i,'diagram','Customer journey'],
-    [/search|google|online|internet|find you/i,'visual','Online discovery'],
+    [/customer|client|audience|trust|people/i,'journey','Customer journey'],
+    [/search|google|online|internet|find you/i,'search','Online discovery'],
+    [/mobile|phone|smartphone|app|responsive/i,'phone','Mobile experience'],
+    [/design|modern|professional|clean/i,'design','Professional design'],
+    [/website|web design|digital presence|online identity|homepage|landing page|e-commerce|online store/i,'website','Website example'],
     [/money|cost|price|budget|payment|revenue|profit|save/i,'number','Business value'],
     [/problem|mistake|risk|wrong|without/i,'compare','The challenge'],
     [/solution|improve|better|growth|success|result/i,'diagram','The solution'],
-    [/mobile|phone|smartphone|app|responsive/i,'visual','Mobile experience'],
     [/process|step|first|second|third|then|finally/i,'diagram','How it works'],
-    [/design|modern|professional|responsive|clean/i,'visual','Professional design'],
     [/focus|simple|our goal|our aim/i,'points','Our focus']
   ];
   scenes.forEach((s,i)=>{
