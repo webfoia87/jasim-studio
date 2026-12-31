@@ -123,7 +123,7 @@ let scenes=[],logo,voice,music,ac,job,taps=null;
 const total=()=>scenes.reduce((n,s)=>n+s.dur,0)||1;
 let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',7000)};
 
-const KEYS=[['domain|website','web design laptop'],['mobile|phone','using smartphone'],['cost|money|price|pay','money calculator'],['login|password|logins','password security'],['comment|social','social media phone'],['order|restaurant|khana','restaurant food'],['store|dukaan|shop','online shopping'],['customer','customer meeting'],['time|day|when','clock calendar'],['stop|wrong|problem|mistake','stressed office worker'],['support|fix|help','customer support headset'],['business','small business owner']];
+const KEYS=[['domain|website|homepage','web designer building modern website on computer'],['mobile|phone|smartphone|responsive','person using smartphone mobile website'],['cost|money|price|pay|budget','business owner reviewing finances calculator'],['login|password|security','cybersecurity password login computer'],['comment|social|instagram|facebook','social media manager using smartphone'],['order|restaurant|food','customer ordering food online'],['store|dukaan|shop|ecommerce','online shopping ecommerce product laptop'],['customer|client|buyer','customer using laptop in modern office'],['time|day|when|deadline','business calendar planning close up'],['stop|wrong|problem|mistake|risk','business owner reviewing problem documents'],['support|fix|help','customer support professional helping client'],['business|brand|trust|professional','small business owner meeting customer']];
 const query=t=>(KEYS.find(([k])=>RegExp(k,'i').test(t))||[0,'developer working laptop'])[1];
 const ICON=[['domain|website','🌐'],['mobile|phone','📱'],['kharch|paise|price','💰'],['login|password','🔑'],['comment','💬'],['order|restaurant','🍔'],['store|dukaan','🛒'],['customer','👥'],['time|when','⏱️'],['stop|wrong|mistake','⚠️'],['support','🛠️'],['video|dekh','🎬']];
 function splitScriptIntoSentences(raw){
@@ -309,6 +309,29 @@ async function fetchClip(s,another){
   const file=await fetch(h.url);if(!file.ok)throw Error('The clip could not be downloaded.');
   s.vid=await video(await file.blob());
 }
+const usedImages=new Set();
+async function fetchImage(s){
+  const key=$('key').value.trim();
+  if(!key)throw Error('Pixabay API key missing');
+  const q=s.q||sceneQuery(s.say||'');
+  const cacheKey='pximg:'+q;let c;
+  try{c=JSON.parse(localStorage[cacheKey])}catch{}
+  if(!c||Date.now()-c.at>864e5){
+    const res=await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&image_type=photo&orientation=horizontal&per_page=15&safesearch=true`);
+    if(!res.ok)throw Error('Pixabay image search failed ('+res.status+')');
+    const data=await res.json();
+    c={at:Date.now(),hits:(data.hits||[]).map(h=>({id:h.id,url:h.largeImageURL||h.webformatURL})).filter(h=>h.url)};
+    try{localStorage[cacheKey]=JSON.stringify(c)}catch{}
+  }
+  if(!c.hits.length)throw Error('No photo found for: '+q);
+  let hit=c.hits.find(x=>!usedImages.has(x.id));
+  if(!hit){hit=c.hits[Math.floor(Math.random()*c.hits.length)];}
+  usedImages.add(hit.id);
+  const res=await fetch(hit.url);
+  if(!res.ok)throw Error('Photo download failed');
+  s.img=await createImageBitmap(await res.blob());
+  s.vid=null;
+}
 async function allClips(){
   stop();let done=0,err='';const n=1;
   for(let i=0;i<scenes.length;i+=n){say(`Clip ${i+1}/${scenes.length} is loading...`);try{await fetchClip(scenes[i]);done++}catch(e){err=e.message}}
@@ -322,6 +345,12 @@ function backdrop(s,t,T,W,H,bg,card,acc){
     const f=Math.max(W/v.videoWidth,H/v.videoHeight)*(1.02+t*.008)*(+s.zoom||1),w=v.videoWidth*f,h=v.videoHeight*f;
     g.drawImage(v,(W-w)/2*(1+(+s.px||0)),(H-h)/2,w,h);
     g.globalAlpha=1-$('bright').value;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;return;
+  }
+  if(s.img&&s.img.width&&s.img.height){
+    const f=Math.max(W/s.img.width,H/s.img.height),w=s.img.width*f,h=s.img.height*f;
+    g.drawImage(s.img,(W-w)/2,(H-h)/2,w,h);
+    g.fillStyle='#000';g.globalAlpha=.24;g.fillRect(0,0,W,H);g.globalAlpha=1;
+    return;
   }
   if($('mode').value==='3d')return scene3d(T,W,H,bg,card,acc);
   const gr=g.createLinearGradient(0,0,W*(.6+.4*Math.sin(T*.3)),H);gr.addColorStop(0,bg);gr.addColorStop(1,card);
@@ -690,62 +719,29 @@ function classifyHybridScenes(){
   });
 }
 function classifyExplainerScenes(){
-  const rules=[
-    [/customer|client|audience|trust|people/i,'journey','Customer journey'],
-    [/search|google|online|internet|find you/i,'search','Online discovery'],
-    [/mobile|phone|smartphone|app|responsive/i,'phone','Mobile experience'],
-    [/design|modern|professional|clean/i,'design','Professional design'],
-    [/website|web design|digital presence|online identity|homepage|landing page|e-commerce|online store/i,'website','Website example'],
-    [/money|cost|price|budget|payment|revenue|profit|save/i,'number','Business value'],
-    [/problem|mistake|risk|wrong|without/i,'compare','The challenge'],
-    [/solution|improve|better|growth|success|result/i,'diagram','The solution'],
-    [/process|step|first|second|third|then|finally/i,'diagram','How it works'],
-    [/focus|simple|our goal|our aim/i,'points','Our focus']
-  ];
-  const alternates={
-    journey:['search','diagram','website'],
-    search:['website','journey','design'],
-    phone:['website','design','visual'],
-    design:['visual','website','phone'],
-    website:['visual','design','search'],
-    number:['diagram','points','text'],
-    compare:['diagram','journey','visual'],
-    diagram:['journey','visual','points'],
-    points:['diagram','text','visual'],
-    text:['title','visual','diagram']
-  };
-  const counts={};
   scenes.forEach((s,i)=>{
     const t=(s.say||'').trim();
     const isFirst=i===0,isLast=i===scenes.length-1;
-    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after|without)\b/i.test(t);
+    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i.test(t);
     const numeric=/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i.test(t);
     const structured=extractListItems(t);
     const question=/\?$/.test(t);
     const cta=/let'?s build|contact us|start today|ready to|visit our|get started|comment below/i.test(t);
-    const match=rules.find(([re])=>re.test(t));
-    s.visual='graphic';s.extra='';
-    if(isFirst){s.layout='title';s.head=t;}
-    else if(structured){s.layout='list';s.head=structured.head||'Key points';s.extra=structured.items.join(';');}
-    else if(compare){s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after|without)\b/i,';');}
-    else if(numeric){s.layout='number';s.head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
-    else if(cta||isLast){s.layout='text';s.head=t;}
-    else if(question){s.layout='search';s.head='Think about this';s.extra=t;}
-    else if(match){s.layout=match[1];s.head=match[2];s.extra=t;}
-    else if(/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always)\b/i.test(t)){
-      s.layout='points';s.head='Key idea';s.extra=t;
-    }else{
-      // Ordinary narration stays visually quiet instead of becoming a generic card.
-      s.layout='none';s.head='';s.extra='';
-    }
-    // Consecutive scenes should not repeat the same composition when an
-    // equivalent visual treatment is available.
-    const previous=scenes[i-1]?.layout;
-    if(i>0&&s.layout===previous&&alternates[s.layout]){
-      const next=alternates[s.layout].find(layout=>layout!==previous);
-      if(next)s.layout=next;
-    }
-    counts[s.layout]=(counts[s.layout]||0)+1;
+    const keyIdea=/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always|focus|benefit)\b/i.test(t);
+    s.q=sceneQuery(t);
+    s.extra='';
+    // Explainer is deliberately mixed: real footage for narration, graphics
+    // only when the sentence needs an actual explanation.
+    if(isFirst){s.visual='graphic';s.layout='title';s.head=t;}
+    else if(structured){s.visual='graphic';s.layout='list';s.head=structured.head||'Key points';s.extra=structured.items.join(';');}
+    else if(compare){s.visual='graphic';s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i,';');}
+    else if(numeric){s.visual='graphic';s.layout='number';s.head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
+    else if(question){s.visual='stock';s.layout='none';s.head='';}
+    else if(cta||isLast){s.visual='graphic';s.layout='text';s.head=t;}
+    else if(keyIdea){s.visual='graphic';s.layout='points';s.head='Key idea';s.extra=t;}
+    else if(i%4===3){s.visual='graphic';s.layout='diagram';s.head='The idea';s.extra=t;}
+    else{s.visual='stock';s.layout='none';s.head='';}
+    s.kind=s.visual==='stock'?'stock':s.layout;
   });
 }
 function setGenerationReport(lines){
@@ -777,26 +773,29 @@ function fitSceneDurationsToVoice(){
 }
 async function fetchVisualClips(mode){
   const targets=scenes.map((s,i)=>({s,i})).filter(({s})=>s.visual==='stock');
-  const report={loaded:0,failed:0,failedItems:[],loadedItems:[]};
+  const report={loaded:0,failed:0,photos:0,failedItems:[],loadedItems:[]};
   if(!targets.length)return report;
   if(!$('key').value.trim()){
     if(mode==='stock')throw Error('Stock video needs a Pixabay API key. Add it in the Script tab, then generate again.');
     report.failed=targets.length;
-    report.failedItems=targets.map(({s,i})=>`Scene ${i+1}: ${s.head} — Pixabay API key missing`);
+    report.failedItems=targets.map(({s,i})=>`Scene ${i+1}: ${s.say.slice(0,55)} — Pixabay API key missing`);
     return report;
   }
   for(let n=0;n<targets.length;n++){
     const {s,i}=targets[n];
-    say(`Finding stock footage ${n+1}/${targets.length}...`);
+    say(`Finding relevant footage / photo ${n+1}/${targets.length}...`);
     try{
       await fetchClip(s);
-      report.loaded++;report.loadedItems.push(`Scene ${i+1}: ${s.head}`);
-    }catch(e){
-      report.failed++;report.failedItems.push(`Scene ${i+1}: ${s.head} — ${e.message}`);
-      // Do not replace a failed stock search with another giant text card.
-      // Keep the spoken caption and use a clean graphic background instead.
-      s.visual='graphic';s.layout='none';s.head='';
-      console.warn('Stock clip skipped:',e);
+      report.loaded++;report.loadedItems.push(`Scene ${i+1}: video — ${s.q}`);
+    }catch(videoError){
+      try{
+        await fetchImage(s);
+        report.photos++;report.loadedItems.push(`Scene ${i+1}: photo fallback — ${s.q}`);
+      }catch(imageError){
+        report.failed++;
+        report.failedItems.push(`Scene ${i+1}: ${s.say.slice(0,55)} — video: ${videoError.message}; photo: ${imageError.message}`);
+        s.visual='graphic';s.layout='none';s.head='';
+      }
     }
   }
   return report;
@@ -808,7 +807,7 @@ $('gen').onclick=async()=>{
   $('gen').disabled=true;
   setGenerationReport(['Generating scenes and checking stock footage...']);
   try{
-    stop();push();used.clear();const speed=direction();makeScenes();
+    stop();push();used.clear();usedImages.clear();const speed=direction();makeScenes();
     if(mode==='explainer'){
       classifyExplainerScenes();
     }else if(mode==='hybrid'||mode==='documentary'){
@@ -828,11 +827,11 @@ $('gen').onclick=async()=>{
     fitSceneDurationsToVoice();
     const result=await fetchVisualClips(mode);
     pick(0);
-    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded ('+voice.duration.toFixed(2)+'s)':'not loaded'}`,`Scene styles: ${Object.entries(scenes.reduce((a,x)=>(a[x.layout]=(a[x.layout]||0)+1,a),{})).map(([k,v])=>k+': '+v).join(', ')}`,`Caption timing: syllable- and punctuation-weighted estimate; exact phoneme alignment is not available in this browser-only editor.`];
+    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock video clips added: ${result.loaded}`,`Relevant photo fallbacks added: ${result.photos}`,`Visual searches failed: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded ('+voice.duration.toFixed(2)+'s)':'not loaded'}`,`Scene styles: ${Object.entries(scenes.reduce((a,x)=>(a[x.layout]=(a[x.layout]||0)+1,a),{})).map(([k,v])=>k+': '+v).join(', ')}`,`Caption timing: syllable- and punctuation-weighted estimate; exact phoneme alignment is not available in this browser-only editor.`];
     if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
     setGenerationReport(summary);
-    if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
-    else if(mode==='stock')say(`Stock ready: ${result.loaded} clips added; ${result.failed} failed. Check the report below Generate Video.`);
+    if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} videos + ${result.photos} photos added; ${result.failed} visual searches failed. Full report is shown below Generate Video.`);
+    else if(mode==='stock')say(`Stock ready: ${result.loaded} videos + ${result.photos} photos added; ${result.failed} failed. Check the report below Generate Video.`);
     else say('Video scenes are ready. Check the report below Generate Video.');
   }catch(e){
     console.error(e);
