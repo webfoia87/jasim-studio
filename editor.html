@@ -165,16 +165,36 @@ function makeScenes(){
   const sentences=splitScriptIntoSentences($('script').value);
   const mode=$('mode').value;
   const chunks=[];
-  // Short, readable beats: usually 5–8 words, while keeping punctuation and meaning.
-  sentences.forEach(sentence=>{
-    const words=sentence.trim().split(/\s+/).filter(Boolean);
-    if(!words.length)return;
-    const target=mode==='explainer'?5:6;
-    for(let at=0;at<words.length;at+=target){
-      let part=words.slice(at,at+target).join(' ').trim();
-      if(part)chunks.push(part);
+  // Keep short sentences intact. Split only long sentences at natural clause boundaries,
+  // then rebalance small trailing fragments so a beat never ends with one or two words.
+  function makeVisualBeats(sentence){
+    const clean=sentence.trim().replace(/\s+/g,' ');
+    const words=clean.split(' ').filter(Boolean);
+    if(words.length<=11)return [clean];
+    let clauses=clean.split(/(?<=,|;|:|—|–)\s+|\s+(?=(?:and|but|because|so|which|that|while|whereas)\b)/i).filter(Boolean);
+    if(clauses.length<2)clauses=clean.match(/.{1,68}(?:\s|$)/g)||[clean];
+    const out=[];let carry='';
+    clauses.forEach(clause=>{
+      const next=(carry+' '+clause).trim();
+      if(next.split(/\s+/).length<=10){carry=next;return;}
+      if(carry)out.push(carry);
+      carry=clause.trim();
+    });
+    if(carry)out.push(carry);
+    const balanced=[];
+    out.forEach(part=>{
+      const count=part.split(/\s+/).length;
+      if(count>12){
+        const w=part.split(/\s+/);const pieces=Math.ceil(w.length/9),size=Math.ceil(w.length/pieces);
+        for(let i=0;i<w.length;i+=size)balanced.push(w.slice(i,i+size).join(' '));
+      }else balanced.push(part);
+    });
+    if(balanced.length>1&&balanced.at(-1).split(/\s+/).length<4){
+      balanced[balanced.length-2]+=' '+balanced.pop();
     }
-  });
+    return balanced;
+  }
+  sentences.forEach(sentence=>chunks.push(...makeVisualBeats(sentence)));
   scenes=chunks.map((t,i)=>{
     const listItems=extractListItems(t);
     const isFirst=i===0,isLast=i===chunks.length-1;
@@ -237,7 +257,7 @@ function list(){
   track();
   const box=$('list'),s=scenes[sel];if(!s){box.innerHTML='';return}
   box.innerHTML=`<b>Scene ${sel+1}</b>
-<label>Layout<select data-k="layout">${opts([['title','Title'],['text','Large text'],['none','Clean footage'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)'],['points','Explainer points']])}</select></label>
+<label>Layout<select data-k="layout">${opts([['title','Title'],['text','Large text'],['none','Clean footage'],['icon','Icon'],['number','Big number'],['list','Checklist'],['compare','A vs B'],['image','Screenshot'],['thumb','Thumbnail (photo + text)'],['points','Explainer points'],['diagram','Diagram'],['visual','Visual example']])}</select></label>
 <label>Screen text<input data-k="head"></label>
 <label>Icon, number or list points (;)<input data-k="extra"></label>
 <label>Caption<textarea data-k="say" rows="3"></textarea></label>
@@ -358,6 +378,39 @@ function draw(T){
       g.fillStyle=live?acc:ink;g.beginPath();g.arc(x+90*u,y+h/2,44*u,0,7);g.fill();
       text(String(n+1),x+90*u,y+h/2,48*u,80*u,bg);
       text(p,x+w/2+70*u,y+h/2,Math.min(h*.28,46*u),w-230*u,ink,700);});
+  }else if(s.layout==='diagram'){
+    const title=s.head||'How it works',detail=s.say||'';
+    text(title,cx,H*.17,76*u,wide,ink,900);
+    const labels=detail.split(/\b(?:and|then|so|because)\b/i).map(x=>x.trim()).filter(x=>x.length>2).slice(0,3);
+    const items=labels.length?labels:[detail];
+    const horizontal=!tall,boxW=horizontal?Math.min(W*.25,440*u):W*.76,boxH=horizontal?H*.23:H*.14;
+    const gap=horizontal?W*.035:H*.035,totalW=items.length*boxW+(items.length-1)*gap;
+    items.forEach((item,n)=>{
+      const p=ease((t-.2-n*.22)/.45),x=horizontal?cx-totalW/2+n*(boxW+gap):cx-boxW/2,y=horizontal?H*.38:H*.31+n*(boxH+gap);
+      g.globalAlpha=p;box(x,y+(1-p)*45*u,boxW,boxH,n%2?card:'#171a20');
+      g.strokeStyle=acc;g.lineWidth=5*u;g.strokeRect(x,y+(1-p)*45*u,boxW,boxH);
+      text(String(n+1),x+boxW*.13,y+boxH*.5+(1-p)*45*u,42*u,70*u,acc,900);
+      text(item,x+boxW*.57,y+boxH*.5+(1-p)*45*u,34*u,boxW*.72,ink,750);
+      if(n<items.length-1){
+        g.strokeStyle=acc;g.lineWidth=5*u;g.beginPath();
+        if(horizontal){g.moveTo(x+boxW+5*u,y+boxH/2);g.lineTo(x+boxW+gap-8*u,y+boxH/2)}
+        else{g.moveTo(cx,y+boxH+4*u);g.lineTo(cx,y+boxH+gap-8*u)}
+        g.stroke();
+      }
+    });
+  }else if(s.layout==='visual'){
+    const title=s.head||'Visual example';
+    text(title,cx,H*.15,72*u,wide,ink,900);
+    const bx=W*.14,by=H*.29,bw=W*.72,bh=H*.43;
+    box(bx,by,bw,bh,'#111820');
+    box(bx,by,bw,H*.055,acc);
+    for(let n=0;n<3;n++){g.fillStyle=bg;g.beginPath();g.arc(bx+28*u+n*28*u,by+H*.027,6*u,0,7);g.fill()}
+    box(bx+bw*.07,by+bh*.18,bw*.36,bh*.65,'#263342');
+    box(bx+bw*.48,by+bh*.2,bw*.43,bh*.09,acc);
+    box(bx+bw*.48,by+bh*.37,bw*.34,bh*.035,'#ffffff55');
+    box(bx+bw*.48,by+bh*.47,bw*.38,bh*.035,'#ffffff33');
+    box(bx+bw*.48,by+bh*.61,bw*.2,bh*.12,acc);
+    text(s.say,cx,H*.81,38*u,wide,ink,700);
   }else if(s.layout==='text'){
     box(W*.08,H*.27,W*.84,H*.46,'#0008');
     text(s.head||s.say,cx,H*.5,104*u,W*.72,ink,800);
@@ -570,36 +623,39 @@ function classifyHybridScenes(){
 }
 function classifyExplainerScenes(){
   const rules=[
-    [/website|web design|digital presence|online identity|brand|first impression/i,['🖥','Digital presence']],
-    [/customer|client|audience|trust|people/i,['👥','Customer trust']],
-    [/search|google|online|internet/i,['⌕','Online discovery']],
-    [/business|company|brand/i,['▣','Your business']],
-    [/design|modern|professional|responsive/i,['✦','Professional design']],
-    [/money|cost|price|budget|payment|revenue|profit/i,['$','Business value']],
-    [/problem|mistake|risk|wrong/i,['!','The challenge']],
-    [/solution|improve|better|growth|success|result/i,['↗','The solution']],
-    [/mobile|phone|smartphone|app/i,['▯','Mobile experience']],
-    [/website|landing page|e-commerce|store/i,['◇','Website experience']]
+    [/website|web design|digital presence|online identity|homepage|landing page|e-commerce|online store/i,'visual','Website example'],
+    [/customer|client|audience|trust|people/i,'diagram','Customer journey'],
+    [/search|google|online|internet|find you/i,'visual','Online discovery'],
+    [/money|cost|price|budget|payment|revenue|profit|save/i,'number','Business value'],
+    [/problem|mistake|risk|wrong|without/i,'compare','The challenge'],
+    [/solution|improve|better|growth|success|result/i,'diagram','The solution'],
+    [/mobile|phone|smartphone|app|responsive/i,'visual','Mobile experience'],
+    [/process|step|first|second|third|then|finally/i,'diagram','How it works'],
+    [/design|modern|professional|responsive|clean/i,'visual','Professional design'],
+    [/focus|simple|our goal|our aim/i,'points','Our focus']
   ];
   scenes.forEach((s,i)=>{
     const t=(s.say||'').trim();
-    const isFirst=i===0, isLast=i===scenes.length-1;
-    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i.test(t);
+    const isFirst=i===0,isLast=i===scenes.length-1;
+    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after|without)\b/i.test(t);
     const numeric=/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i.test(t);
     const structured=extractListItems(t);
     const question=/\?$/.test(t);
-    const emphasis=/\b(important|remember|first impression|trust|key|why it matters|the problem|the solution|our focus)\b/i.test(t);
-    s.visual='graphic';
-    if(isFirst){s.layout='title';s.head=t;s.extra='';}
+    const cta=/let'?s build|contact us|start today|ready to|visit our|get started|comment below/i.test(t);
+    const match=rules.find(([re])=>re.test(t));
+    s.visual='graphic';s.extra='';
+    if(isFirst){s.layout='title';s.head=t;}
     else if(structured){s.layout='list';s.head=structured.head||'Key points';s.extra=structured.items.join(';');}
-    else if(compare){s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i,';');}
+    else if(compare){s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after|without)\b/i,';');}
     else if(numeric){s.layout='number';s.head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
-    else if(isLast||/let'?s build|contact us|start today|ready to|visit our|get started|comment below/i.test(t)){s.layout='text';s.head=t;s.extra='';}
-    else if(question||emphasis){s.layout='points';s.head=question?'Think about this':'Key idea';s.extra=t;}
-    else {
-      const hit=rules.find(([re])=>re.test(t));
-      if(hit){s.layout='icon';s.head=hit[1][1];s.extra=hit[1][0]+';'+t;}
-      else {s.layout='none';s.head='';s.extra='';}
+    else if(cta||isLast){s.layout='text';s.head=t;}
+    else if(question){s.layout='points';s.head='Think about this';s.extra=t;}
+    else if(match){s.layout=match[1];s.head=match[2];s.extra=t;}
+    else if(/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always)\b/i.test(t)){
+      s.layout='points';s.head='Key idea';s.extra=t;
+    }else{
+      // Narration-only beat: minimal background, large kinetic caption, no repeated card.
+      s.layout='none';s.head='';s.extra='';
     }
   });
 }
@@ -664,7 +720,7 @@ $('gen').onclick=async()=>{
     fitSceneDurationsToVoice();
     const result=await fetchVisualClips(mode);
     pick(0);
-    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Scene plan: opening, narrative footage, key explanations and closing.`,`Note: exact word-level voice synchronization is part of Phase 3.`];
+    const summary=[`Generation complete.`,`Total planned scenes: ${scenes.length}`,`Stock footage scenes planned: ${result.loaded+result.failed}`,`Stock clips added: ${result.loaded}`,`Stock clips failed / skipped: ${result.failed}`,`Explanation / typography scenes: ${scenes.filter(x=>x.visual==='graphic').length}`,`Voiceover: ${voice?'loaded':'not loaded'}`,`Scene styles: ${Object.entries(scenes.reduce((a,x)=>(a[x.layout]=(a[x.layout]||0)+1,a),{})).map(([k,v])=>k+': '+v).join(', ')}`,`Note: exact word-level voice synchronization is part of Phase 3.`];
     if(result.failedItems.length)summary.push('\nClips not added:',...result.failedItems);
     setGenerationReport(summary);
     if(mode==='hybrid'||mode==='documentary')say(`Documentary ready: ${result.loaded} stock clips added; ${result.failed} skipped. Full report is shown below Generate Video.`);
