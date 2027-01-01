@@ -103,7 +103,7 @@ body.setup-mode>header,body.setup-mode>aside,body.setup-mode>main,body.setup-mod
 <button class="go" id="gen">Generate video</button><div id="genreport" role="status" style="margin-top:8px;padding:9px;border:1px solid #383d49;border-radius:7px;color:#d8dbe2;white-space:pre-wrap">Generation report will appear here.</div>
 <label>Pixabay API key (required for Stock footage; optional for Explainer)<input type="password" id="key"></label></div>
 <div class="pane" id="p2" hidden><label>Voiceover<input type="file" id="voice" accept="audio/*"></label><button id="mic">🎙 Record voice</button><label>Voice volume<input type="range" id="vvol" min="0" max="1.5" step="0.05" value="1"></label><button id="tap">Set timing by ear</button><label>Music<input type="file" id="music" accept="audio/*"></label><label>Music volume<input type="range" id="vol" min="0" max="0.5" step="0.01" value="0.1"></label></div>
-<div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option></select></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Custom brand colour<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Custom font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Add intro</button><button id="outro">Add outro</button></div>
+<div class="pane" id="p3" hidden><label>Theme<select id="theme"><option value="0">Black + Gold</option><option value="1">Black + Lime</option><option value="2">White + Blue</option><option value="3">Peach Explainer</option></select></label><label>Presenter photo (optional)<input type="file" id="presenter" accept="image/*"></label><label>Brand name<input id="brand" value="JASIM STUDIO"></label><label>Logo / watermark<input type="file" id="logo" accept="image/*"></label><label>Custom brand colour<input type="checkbox" id="usec"><input type="color" id="bcol" value="#ffc400"></label><label>Custom font (TTF/OTF/WOFF)<input type="file" id="font" accept=".ttf,.otf,.woff,.woff2"></label><button id="intro">Add intro</button><button id="outro">Add outro</button></div>
 </aside>
 <main><canvas id="cv" width="1920" height="1080"></canvas><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position"><div class="row"><button id="play">Play</button><button id="stop">Stop</button></div></main>
 <section><div class="row"><button class="on" data-tab="list">Scene</button><button data-tab="c1">Text &amp; look</button></div><div class="pane" id="list"></div>
@@ -118,8 +118,8 @@ body.setup-mode>header,body.setup-mode>aside,body.setup-mode>main,body.setup-mod
 <script>
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
 let FONT='system-ui';
-const THEMES=[['#0a0a0c','#1d1d22','#ffc400','#ffffff'],['#08090a','#1a1f16','#b6ff3b','#ffffff'],['#f5f8ff','#dbe6ff','#2457e6','#0c1a36']];
-let scenes=[],logo,voice,music,ac,job,taps=null;
+const THEMES=[['#0a0a0c','#1d1d22','#ffc400','#ffffff'],['#08090a','#1a1f16','#b6ff3b','#ffffff'],['#f5f8ff','#dbe6ff','#2457e6','#0c1a36'],['#f8e9dc','#fffaf4','#e47b55','#26313b']];
+let scenes=[],logo,presenter,voice,music,ac,job,taps=null;
 const total=()=>scenes.reduce((n,s)=>n+s.dur,0)||1;
 let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',7000)};
 
@@ -381,6 +381,32 @@ function text(str,x,y,size,maxW,color,weight=800){
 }
 function box(x,y,w,h,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,28);g.fill()}
 
+
+function drawExplainerCharacter(x,y,scale,pose=0,accent='#e47b55'){
+  g.save();g.translate(x,y);g.scale(scale,scale);
+  // Original flat 2D presenter illustration; simple, friendly and non-photoreal.
+  g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle='#26313b';g.lineWidth=13;
+  g.beginPath();g.moveTo(-24,70);g.lineTo(-42,150);g.lineTo(-48,205);g.moveTo(24,70);g.lineTo(42,150);g.lineTo(48,205);g.stroke();
+  g.fillStyle='#3f6f88';g.beginPath();g.roundRect(-65,12,130,112,25);g.fill();
+  g.strokeStyle='#26313b';g.lineWidth=12;g.beginPath();
+  g.moveTo(-58,38);g.lineTo(pose===1?-125:-100,pose===1?-12:78);
+  g.moveTo(58,38);g.lineTo(pose===2?125:100,pose===2?-18:82);g.stroke();
+  g.fillStyle='#d99a72';g.beginPath();g.arc(0,-42,49,0,Math.PI*2);g.fill();
+  g.fillStyle='#26313b';g.beginPath();g.arc(0,-58,49,Math.PI,Math.PI*2);g.fill();
+  g.fillStyle='#26313b';g.beginPath();g.arc(-16,-40,4,0,7);g.arc(16,-40,4,0,7);g.fill();
+  g.strokeStyle='#8e4d43';g.lineWidth=4;g.beginPath();g.arc(0,-25,13,.15,Math.PI-.15);g.stroke();
+  g.fillStyle=accent;g.beginPath();g.arc(0,8,10,0,7);g.fill();
+  g.restore();
+}
+function drawPresenterBadge(W,H){
+  if(!presenter)return;
+  const r=Math.min(W,H)*.075,x=W*.86,y=H*.12;
+  g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();
+  const f=Math.max(2*r/presenter.width,2*r/presenter.height);
+  g.drawImage(presenter,x-r+(2*r-presenter.width*f)/2,y-r+(2*r-presenter.height*f)/2,presenter.width*f,presenter.height*f);
+  g.restore();g.strokeStyle='#fffaf4';g.lineWidth=Math.max(5,W*.004);g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+}
 function draw(T){
   const W=cv.width,H=cv.height,[bg,card,tc,ink]=THEMES[$('theme').value],acc=$('usec').checked?$('bcol').value:tc;
   g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -497,6 +523,18 @@ function draw(T){
     box(bx+bw*.48,by+bh*.47,bw*.38,bh*.035,'#ffffff33');
     box(bx+bw*.48,by+bh*.61,bw*.2,bh*.12,acc);
     text(s.say,cx,H*.81,38*u,wide,ink,700);
+  }else if(s.layout==='character'){
+    const accent=acc||'#e47b55';
+    text(s.head||'A better way',cx,H*.17,76*u,wide,ink,900);
+    const bob=Math.sin(t*3)*8*u;
+    drawExplainerCharacter(W*.28,H*.55+bob,Math.min(W,H)/900,Math.floor(i%3),accent);
+    const bx=W*.48,by=H*.34,bw=W*.40,bh=H*.27;
+    box(bx,by,bw,bh,'#fffaf4');g.strokeStyle=accent;g.lineWidth=5*u;g.strokeRect(bx,by,bw,bh);
+    box(bx+bw*.08,by+bh*.16,bw*.34,bh*.12,accent);
+    box(bx+bw*.08,by+bh*.40,bw*.72,bh*.035,'#a9b1b8');
+    box(bx+bw*.08,by+bh*.55,bw*.60,bh*.035,'#c7cdd1');
+    box(bx+bw*.08,by+bh*.70,bw*.25,bh*.12,'#3f6f88');
+    text(s.say,cx,H*.82,38*u,wide,ink,700);
   }else if(s.layout==='text'){
     box(W*.08,H*.27,W*.84,H*.46,'#0008');
     text(s.head||s.say,cx,H*.5,104*u,W*.72,ink,800);
@@ -575,6 +613,7 @@ function draw(T){
   box(0,0,W*T/total()+1,12*u,acc);
   if(logo)g.drawImage(logo,40*u,40*u,90*u*logo.width/logo.height,90*u);
   text($('brand').value,W-180*u,60*u,30*u,320*u,ink,700);
+  if($('mode').value==='explainer')drawPresenterBadge(W,H);
 }
 function show(i){stop();const T=scenes.slice(0,i).reduce((n,s)=>n+s.dur,0)+Math.min(scenes[i]?.dur*.9||0,3);$('seek').value=T/total();draw(T)}
 
@@ -634,6 +673,7 @@ function size(){const k=$('quality').value/1080,[w,h]={v:[1080,1920],h:[1920,108
 $('ratio').onchange=$('quality').onchange=()=>{stop();size()};
 $('theme').onchange=$('brand').oninput=()=>draw(+$('seek').value*total());
 $('logo').onchange=async e=>{logo=await createImageBitmap(e.target.files[0]);show(0)};
+$('presenter').onchange=async e=>{if(e.target.files[0]){presenter=await createImageBitmap(e.target.files[0]);show(0);say('Presenter photo added.')}};
 for(const id of ['voice','music'])$(id).onchange=async e=>{
   try{const b=await load(e.target.files[0]);id==='voice'?voice=b:music=b;say('Audio loaded.')}catch{say('This audio could not be opened. Try MP3 or WAV.')}
 };
@@ -719,29 +759,39 @@ function classifyHybridScenes(){
   });
 }
 function classifyExplainerScenes(){
+  let previous='';
   scenes.forEach((s,i)=>{
     const t=(s.say||'').trim();
     const isFirst=i===0,isLast=i===scenes.length-1;
-    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i.test(t);
+    const compare=/\b(vs\.?|versus|rather than|instead of|compared with|before and after|old|modern)\b/i.test(t);
     const numeric=/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i.test(t);
     const structured=extractListItems(t);
     const question=/\?$/.test(t);
     const cta=/let'?s build|contact us|start today|ready to|visit our|get started|comment below/i.test(t);
-    const keyIdea=/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always|focus|benefit)\b/i.test(t);
-    s.q=sceneQuery(t);
-    s.extra='';
-    // Explainer is deliberately mixed: real footage for narration, graphics
-    // only when the sentence needs an actual explanation.
-    if(isFirst){s.visual='graphic';s.layout='title';s.head=t;}
-    else if(structured){s.visual='graphic';s.layout='list';s.head=structured.head||'Key points';s.extra=structured.items.join(';');}
-    else if(compare){s.visual='graphic';s.layout='compare';s.head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i,';');}
-    else if(numeric){s.visual='graphic';s.layout='number';s.head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
-    else if(question){s.visual='stock';s.layout='none';s.head='';}
-    else if(cta||isLast){s.visual='graphic';s.layout='text';s.head=t;}
-    else if(keyIdea){s.visual='graphic';s.layout='points';s.head='Key idea';s.extra=t;}
-    else if(i%4===3){s.visual='graphic';s.layout='diagram';s.head='The idea';s.extra=t;}
-    else{s.visual='stock';s.layout='none';s.head='';}
-    s.kind=s.visual==='stock'?'stock':s.layout;
+    const web=/website|webpage|landing page|e-commerce|online store|homepage|design|redesign|responsive/i.test(t);
+    const mobile=/mobile|phone|smartphone|app/i.test(t);
+    const keyIdea=/\b(first impression|trust|important|remember|key idea|why it matters|must|should|never|always|focus|benefit|professional|identity)\b/i.test(t);
+    s.q=sceneQuery(t);s.extra='';
+    let layout='none',visual='stock',head='';
+    if(isFirst){layout='title';visual='graphic';head=t;}
+    else if(structured){layout='list';visual='graphic';head=structured.head||'Key points';s.extra=structured.items.join(';');}
+    else if(compare){layout='compare';visual='graphic';head='The difference';s.extra=t.replace(/\b(vs\.?|versus|rather than|instead of|compared with|before and after)\b/i,';');}
+    else if(numeric){layout='number';visual='graphic';head=t;s.extra=(t.match(/\b\d+(?:\.\d+)?\s?(?:%|x|\+|k|m|million|billion)?\b/i)||[''])[0];}
+    else if(isLast||cta){layout='text';visual='graphic';head=t;}
+    else if(web){layout='website';visual='graphic';head='Your website, your first impression';}
+    else if(mobile){layout='phone';visual='graphic';head='Designed for every screen';}
+    else if(keyIdea){layout='character';visual='graphic';head='Why it matters';}
+    else if(question){layout='character';visual='graphic';head='Think about it';}
+    else if(i%3===2){layout='diagram';visual='graphic';head='How it works';}
+    else if(i%3===1){layout='character';visual='graphic';head='The idea';}
+    else{layout='none';visual='stock';head='';}
+    if(layout===previous&&layout!=='none'){
+      if(layout==='character')layout='diagram';
+      else if(layout==='diagram')layout='website';
+      else if(layout==='website')layout='character';
+      else if(layout==='text')layout='character';
+    }
+    previous=layout;s.layout=layout;s.visual=visual;s.head=head;s.kind=visual==='stock'?'stock':layout;
   });
 }
 function setGenerationReport(lines){
